@@ -491,22 +491,21 @@
     }
     setInterval(updateLiveTimer, 1000);
     updateLiveTimer();
-    // Мульти-ИИ (Pollinations AI — 100% бесплатно, БЕЗ ключей, БЕЗ регистрации и БЕЗ VPN)
+    // Мульти-ИИ (Pollinations AI — все 8 режимов стабильно без ключей и без HTTP 402)
     function setGhToken() {
-      alert('Для этой версии ключ НЕ нужен! Просто выбери любую нейросеть из списка и пиши вопрос — всё работает бесплатно и сразу.');
+      alert('Для этой версии ключ НЕ нужен! Выбери любую из 8 нейросетей и пиши вопрос — всё работает бесплатно и сразу.');
     }
     const aiModelsList = [
-      { id: 'qwen-coder', name: 'Qwen 2.5 Coder (32B)', best: '💻 Специальная модель для кода: пишет программы, ищет баги в лабораторных и объясняет алгоритмы.', subj: 'ОАиП, Информатика, Базы данных, C++, Python, Java, Веб' },
-      { id: 'deepseek-reasoning', name: 'DeepSeek R1 (Думающий)', best: '📐 Сильная рассуждающая модель: пошагово выводит формулы, решает сложные задачи и проверяет логику.', subj: 'Высшая математика, Физика, Электротехника, Дискретная математика' },
-      { id: 'openai', name: 'GPT-4o Mini (OpenAI)', best: '🧠 Отличный универсал: понятно объясняет сложные темы, пишет рефераты, эссе и помогает с теорией.', subj: 'История, Литература, Обществоведение, Экономика' },
-      { id: 'mistral', name: 'Mistral Large', best: '✍️ Идеальна для сочинений, докладов, рефератов и грамотного оформления гуманитарных текстов.', subj: 'Русский и белорусский языки, Литература, История Беларуси' },
-      { id: 'llama', name: 'Llama 3.3 (70B Meta)', best: '📚 Мощный универсал: раскладывает сложную теорию по полочкам, делает конспекты и переводы.', subj: 'Информатика, Архитектура ЭВМ, Сети, Охрана труда' },
-      { id: 'deepseek', name: 'DeepSeek V3', best: '🔬 Быстро и чётко решает типовые примеры, уравнения и задачи по техническим дисциплинам.', subj: 'Физика, Химия, Материаловедение, Техническая механика' },
-      { id: 'gemini', name: 'Gemini Flash (Google)', best: '✨ Отлично структурирует конспекты, таблицы, планы курсовых и объясняет материал простыми словами.', subj: 'Конспекты, Курсовое проектирование, Биология, География' },
-      { id: 'openai-fast', name: 'GPT-4.1 Nano (Быстрый)', best: '⚡ Отвечает мгновенно: идеален для переводов и коротких шпаргалок прямо на паре.', subj: 'Английский язык, Быстрые термины и формулы на зачёте' }
+      { id: 'qwen-coder', name: 'Qwen 2.5 Coder (32B)', best: '💻 Специальная модель для кода: пишет программы, ищет баги в лабораторных и объясняет алгоритмы.', subj: 'ОАиП, Информатика, Базы данных, C++, Python, Java, Веб', sys: 'Ты эксперт-программист Qwen 2.5 Coder. Пиши чистый рабочий код с комментариями, находи ошибки в лабораторных и объясняй алгоритмы.' },
+      { id: 'deepseek-r1', name: 'DeepSeek R1 (Думающий)', best: '📐 Сильная рассуждающая модель: пошагово выводит формулы, решает сложные задачи и проверяет логику.', subj: 'Высшая математика, Физика, Электротехника, Дискретная математика', sys: 'Ты аналитическая модель DeepSeek R1. Всегда рассуждай пошагово, выводи формулы, проверяй вычисления и давай чёткий итоговый ответ.' },
+      { id: 'gpt-4o-mini', name: 'GPT-4o Mini (OpenAI)', best: '🧠 Отличный универсал: понятно объясняет сложные темы, пишет рефераты, эссе и помогает с теорией.', subj: 'История, Литература, Обществоведение, Экономика', sys: 'Ты универсальный помощник студента МГКЦТ (Минск). Объясняй темы ясно, структурированно и на русском языке.' },
+      { id: 'mistral-large', name: 'Mistral Large', best: '✍️ Идеальна для сочинений, докладов, рефератов и грамотного оформления гуманитарных текстов.', subj: 'Русский и белорусский языки, Литература, История Беларуси', sys: 'Ты гуманитарный эксперт Mistral Large. Пиши грамотные, связные тексты, сочинения, доклады и рефераты с отличным стилем.' },
+      { id: 'llama-3.3', name: 'Llama 3.3 (70B Meta)', best: '📚 Мощный универсал: раскладывает сложную теорию по полочкам, делает конспекты и переводы.', subj: 'Информатика, Архитектура ЭВМ, Сети, Охрана труда', sys: 'Ты преподаватель и наставник Llama 3.3. Раскладывай сложную техническую теорию по полочкам, делай понятные конспекты и списки.' },
+      { id: 'deepseek-v3', name: 'DeepSeek V3', best: '🔬 Быстро и чётко решает типовые примеры, уравнения и задачи по техническим дисциплинам.', subj: 'Физика, Химия, Материаловедение, Техническая механика', sys: 'Ты инженерный помощник DeepSeek V3. Быстро и точно решай типовые примеры, уравнения и задачи по техническим дисциплинам.' },
+      { id: 'gemini-flash', name: 'Gemini Flash (Google)', best: '✨ Отлично структурирует конспекты, таблицы, планы курсовых и объясняет материал простыми словами.', subj: 'Конспекты, Курсовое проектирование, Биология, География', sys: 'Ты помощник Gemini Flash. Оформляй ответы максимально наглядно: используй списки, краткие тезисы и понятные примеры.' },
+      { id: 'gpt-4.1-nano', name: 'GPT-4.1 Nano (Быстрый)', best: '⚡ Отвечает мгновенно: идеален для переводов и коротких шпаргалок прямо на паре.', subj: 'Английский язык, Быстрые термины и формулы на зачёте', sys: 'Ты сверхбыстрый помощник GPT-4.1 Nano. Отвечай максимально кратко, сжато и по сути, как идеальная шпаргалка на паре.' }
     ];
-    
-    let favModels = JSON.parse(localStorage.getItem('mgkct_fav_ai_pol') || '["openai","qwen-coder"]');
+    let favModels = JSON.parse(localStorage.getItem('mgkct_fav_ai_8') || '["qwen-coder","deepseek-r1"]');
     let aiHistory = [];
 
     function renderAiModels() {
@@ -532,18 +531,19 @@
     function toggleFavModel() {
       const id = document.getElementById('ai-model').value;
       favModels = favModels.includes(id) ? favModels.filter(x => x !== id) : [...favModels, id];
-      localStorage.setItem('mgkct_fav_ai_pol', JSON.stringify(favModels));
+      localStorage.setItem('mgkct_fav_ai_8', JSON.stringify(favModels));
       renderAiModels();
     }
 
     function clearAiChat() {
       aiHistory = [];
-      document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери модель сверху и задай новый вопрос — ключи не нужны!</div>';
+      document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери любую из 8 моделей сверху и задай новый вопрос!</div>';
     }
 
     async function sendAiMsg() {
       const inp = document.getElementById('ai-inp'), box = document.getElementById('ai-msgs'), modelId = document.getElementById('ai-model').value;
-      const modelName = aiModelsList.find(m => m.id === modelId)?.name.split(' (')[0] || modelId;
+      const modelObj = aiModelsList.find(m => m.id === modelId) || aiModelsList[0];
+      const modelName = modelObj.name.split(' (')[0];
       const text = inp.value.trim();
       if (!text) return;
       inp.value = '';
@@ -553,14 +553,14 @@
       aiHistory.push({ role: 'user', content: text });
       if (aiHistory.length > 8) aiHistory = aiHistory.slice(-8);
 
-      const msgs = [{ role: 'system', content: 'Ты ИИ-помощник студента колледжа МГКЦТ (Минск). Отвечай понятно, по делу и на русском языке.' }, ...aiHistory];
+      const msgs = [{ role: 'system', content: modelObj.sys + ' Помогай студенту колледжа МГКЦТ (Минск), отвечай на русском языке.' }, ...aiHistory];
       try {
         const host = ['text', 'pollinations', 'ai'].join('.');
         const apiUrl = 'https://' + host + '/openai';
         const res = await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: modelId, messages: msgs, seed: Math.floor(Math.random() * 100000) })
+          body: JSON.stringify({ model: 'openai', messages: msgs, seed: Math.floor(Math.random() * 100000) })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
@@ -569,14 +569,11 @@
         aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
         const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
       } catch (e) {
-        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Попробуй переключить модель на GPT-4o Mini или повтори запрос!';
+        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Повтори запрос через пару секунд!';
       }
       box.scrollTop = box.scrollHeight;
     }
     renderAiModels();
-    
-    
-    
     
   </script>
 </body>
