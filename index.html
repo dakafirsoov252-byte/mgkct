@@ -491,19 +491,17 @@
     }
     setInterval(updateLiveTimer, 1000);
     updateLiveTimer();
-    // Мульти-ИИ (Hugging Face Router — работает в РБ без VPN, без 18+ и без карты)
-    let HF_TOKEN = localStorage.getItem('mgkct_hf_token') || '';
+    // Мульти-ИИ (Pollinations AI — 100% бесплатно, БЕЗ ключей, БЕЗ регистрации и БЕЗ VPN)
     function setGhToken() {
-      const t = prompt('Вставь бесплатный токен Hugging Face (hf_...):', HF_TOKEN);
-      if (t !== null) { HF_TOKEN = t.trim(); localStorage.setItem('mgkct_hf_token', HF_TOKEN); alert('Токен сохранён!'); }
+      alert('Для этой версии ключ НЕ нужен! Просто выбери любую нейросеть из списка и пиши вопрос — всё работает бесплатно и сразу.');
     }
     const aiModelsList = [
-      { id: 'Qwen/Qwen2.5-72B-Instruct', name: 'Qwen 2.5 (72B Флагман)', best: '🚀 Мощнейшая модель: блестяще пишет код, решает задачи и делает подробные конспекты.', subj: 'ОАиП, Высшая математика, Физика, Базы данных, Курсовые' },
-      { id: 'meta-llama/Llama-3.3-70B-Instruct', name: 'Llama 3.3 (70B Meta)', best: '🧠 Отличный универсал: понятно объясняет теорию, пишет рефераты, эссе и переводы.', subj: 'История, Литература, Обществоведение, Английский язык' },
-      { id: 'Qwen/Qwen2.5-Coder-32B-Instruct', name: 'Qwen Coder (32B Код)', best: '💻 Специальная модель для программистов: пишет лабораторные и находит ошибки в коде.', subj: 'Информатика, C++, Python, Java, SQL, Веб-разработка' },
-      { id: 'mistralai/Mistral-Nemo-Instruct-2407', name: 'Mistral Nemo (Быстрый)', best: '⚡ Мгновенно отвечает на вопросы и делает короткие шпаргалки прямо на паре.', subj: 'Быстрые термины, формулы и подсказки на зачёте' }
+      { id: 'openai', name: 'GPT-4o (Универсал)', best: '🧠 Флагманская модель: отлично объясняет сложные темы, пишет рефераты, эссе и помогает с теорией.', subj: 'Высшая математика, Физика, История, Литература, Обществоведение' },
+      { id: 'qwen-coder', name: 'Qwen Coder (Программирование)', best: '💻 Специальная модель для кода: пишет лабораторные, находит ошибки и объясняет алгоритмы.', subj: 'ОАиП, Информатика, Базы данных, C++, Python, Java, Веб' },
+      { id: 'deepseek', name: 'DeepSeek (Логика и задачи)', best: '📐 Сильная рассуждающая модель: пошагово выводит формулы, решает примеры и задачи.', subj: 'Математика, Электротехника, Дискретная математика, Экономика' },
+      { id: 'openai-fast', name: 'GPT-4o Mini (Быстрый)', best: '⚡ Отвечает мгновенно: идеален для переводов и коротких шпаргалок прямо на паре.', subj: 'Английский язык, Быстрые термины и формулы на зачёте' }
     ];
-    let favModels = JSON.parse(localStorage.getItem('mgkct_fav_ai_hf') || '["Qwen/Qwen2.5-72B-Instruct","meta-llama/Llama-3.3-70B-Instruct"]');
+    let favModels = JSON.parse(localStorage.getItem('mgkct_fav_ai_pol') || '["openai","qwen-coder"]');
     let aiHistory = [];
 
     function renderAiModels() {
@@ -529,13 +527,13 @@
     function toggleFavModel() {
       const id = document.getElementById('ai-model').value;
       favModels = favModels.includes(id) ? favModels.filter(x => x !== id) : [...favModels, id];
-      localStorage.setItem('mgkct_fav_ai_hf', JSON.stringify(favModels));
+      localStorage.setItem('mgkct_fav_ai_pol', JSON.stringify(favModels));
       renderAiModels();
     }
 
     function clearAiChat() {
       aiHistory = [];
-      document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери модель сверху и задай новый вопрос!</div>';
+      document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери модель сверху и задай новый вопрос — ключи не нужны!</div>';
     }
 
     async function sendAiMsg() {
@@ -543,7 +541,6 @@
       const modelName = aiModelsList.find(m => m.id === modelId)?.name.split(' (')[0] || modelId;
       const text = inp.value.trim();
       if (!text) return;
-      if (!HF_TOKEN) { setGhToken(); if (!HF_TOKEN) return; }
       inp.value = '';
       const uDiv = document.createElement('div'); uDiv.className = 'msg-u'; uDiv.textContent = text; box.appendChild(uDiv);
       const aDiv = document.createElement('div'); aDiv.className = 'msg-a'; aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>Думаю... ⏳'; box.appendChild(aDiv);
@@ -553,12 +550,12 @@
 
       const msgs = [{ role: 'system', content: 'Ты ИИ-помощник студента колледжа МГКЦТ (Минск). Отвечай понятно, по делу и на русском языке.' }, ...aiHistory];
       try {
-        const host = ['router', 'huggingface', 'co'].join('.');
-        const apiUrl = 'https://' + host + '/v1/chat/completions';
+        const host = ['text', 'pollinations', 'ai'].join('.');
+        const apiUrl = 'https://' + host + '/openai';
         const res = await fetch(apiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + HF_TOKEN },
-          body: JSON.stringify({ model: modelId, messages: msgs, max_tokens: 1500 })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: modelId, messages: msgs, seed: Math.floor(Math.random() * 100000) })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
@@ -567,11 +564,12 @@
         aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
         const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
       } catch (e) {
-        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Проверь токен (кнопка 🔑 сверху) или попробуй Mistral Nemo!';
+        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Попробуй переключить модель на GPT-4o Mini или повтори запрос!';
       }
       box.scrollTop = box.scrollHeight;
     }
     renderAiModels();
+    
     
     
     
