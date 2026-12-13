@@ -491,19 +491,19 @@
     }
     setInterval(updateLiveTimer, 1000);
     updateLiveTimer();
-           // Мульти-ИИ (Mistral AI — официально, без 18+ и без CORS-блокировок)
-    let MISTRAL_KEY = localStorage.getItem('mgkct_mistral_key') || '';
+    // Мульти-ИИ (Hugging Face Router — работает в РБ без VPN, без 18+ и без карты)
+    let HF_TOKEN = localStorage.getItem('mgkct_hf_token') || '';
     function setGhToken() {
-      const t = prompt('Вставь свой ключ Mistral (mstrl_...):', MISTRAL_KEY);
-      if (t !== null) { MISTRAL_KEY = t.trim(); localStorage.setItem('mgkct_mistral_key', MISTRAL_KEY); alert('Ключ сохранён!'); }
+      const t = prompt('Вставь бесплатный токен Hugging Face (hf_...):', HF_TOKEN);
+      if (t !== null) { HF_TOKEN = t.trim(); localStorage.setItem('mgkct_hf_token', HF_TOKEN); alert('Токен сохранён!'); }
     }
     const aiModelsList = [
-      { id: 'codestral-latest', name: 'Codestral (Программирование)', best: '💻 Специальная модель для кода: пишет программы, ищет баги в лабораторных и объясняет алгоритмы.', subj: 'ОАиП, Информатика, Базы данных, C++, Python, Java, Веб' },
-      { id: 'mistral-large-latest', name: 'Mistral Large (Максимум)', best: '🧠 Самая мощная модель: решает сложные задачи, пишет рефераты, эссе и подробные конспекты.', subj: 'Высшая математика, Физика, Курсовые, Литература, История' },
-      { id: 'mistral-small-latest', name: 'Mistral Small (Быстрый)', best: '⚡ Мгновенно отвечает на вопросы, переводит тексты и делает шпаргалки прямо на паре.', subj: 'Английский язык, Быстрые термины и формулы на зачёте' },
-      { id: 'open-mistral-nemo', name: 'Mistral Nemo (Универсал)', best: '📚 Отлично справляется с гуманитарными предметами, логикой и структурированием ответов.', subj: 'Обществоведение, Охрана труда, Экономика, Экология' }
+      { id: 'Qwen/Qwen2.5-72B-Instruct', name: 'Qwen 2.5 (72B Флагман)', best: '🚀 Мощнейшая модель: блестяще пишет код, решает задачи и делает подробные конспекты.', subj: 'ОАиП, Высшая математика, Физика, Базы данных, Курсовые' },
+      { id: 'meta-llama/Llama-3.3-70B-Instruct', name: 'Llama 3.3 (70B Meta)', best: '🧠 Отличный универсал: понятно объясняет теорию, пишет рефераты, эссе и переводы.', subj: 'История, Литература, Обществоведение, Английский язык' },
+      { id: 'Qwen/Qwen2.5-Coder-32B-Instruct', name: 'Qwen Coder (32B Код)', best: '💻 Специальная модель для программистов: пишет лабораторные и находит ошибки в коде.', subj: 'Информатика, C++, Python, Java, SQL, Веб-разработка' },
+      { id: 'mistralai/Mistral-Nemo-Instruct-2407', name: 'Mistral Nemo (Быстрый)', best: '⚡ Мгновенно отвечает на вопросы и делает короткие шпаргалки прямо на паре.', subj: 'Быстрые термины, формулы и подсказки на зачёте' }
     ];
-    let favModels = JSON.parse(localStorage.getItem('mgkct_fav_ai_mis') || '["codestral-latest","mistral-large-latest"]');
+    let favModels = JSON.parse(localStorage.getItem('mgkct_fav_ai_hf') || '["Qwen/Qwen2.5-72B-Instruct","meta-llama/Llama-3.3-70B-Instruct"]');
     let aiHistory = [];
 
     function renderAiModels() {
@@ -529,7 +529,7 @@
     function toggleFavModel() {
       const id = document.getElementById('ai-model').value;
       favModels = favModels.includes(id) ? favModels.filter(x => x !== id) : [...favModels, id];
-      localStorage.setItem('mgkct_fav_ai_mis', JSON.stringify(favModels));
+      localStorage.setItem('mgkct_fav_ai_hf', JSON.stringify(favModels));
       renderAiModels();
     }
 
@@ -543,7 +543,7 @@
       const modelName = aiModelsList.find(m => m.id === modelId)?.name.split(' (')[0] || modelId;
       const text = inp.value.trim();
       if (!text) return;
-      if (!MISTRAL_KEY) { setGhToken(); if (!MISTRAL_KEY) return; }
+      if (!HF_TOKEN) { setGhToken(); if (!HF_TOKEN) return; }
       inp.value = '';
       const uDiv = document.createElement('div'); uDiv.className = 'msg-u'; uDiv.textContent = text; box.appendChild(uDiv);
       const aDiv = document.createElement('div'); aDiv.className = 'msg-a'; aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>Думаю... ⏳'; box.appendChild(aDiv);
@@ -553,12 +553,12 @@
 
       const msgs = [{ role: 'system', content: 'Ты ИИ-помощник студента колледжа МГКЦТ (Минск). Отвечай понятно, по делу и на русском языке.' }, ...aiHistory];
       try {
-        const host = ['api', 'mistral', 'ai'].join('.');
+        const host = ['router', 'huggingface', 'co'].join('.');
         const apiUrl = 'https://' + host + '/v1/chat/completions';
         const res = await fetch(apiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + MISTRAL_KEY },
-          body: JSON.stringify({ model: modelId, messages: msgs })
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + HF_TOKEN },
+          body: JSON.stringify({ model: modelId, messages: msgs, max_tokens: 1500 })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
@@ -567,11 +567,12 @@
         aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
         const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
       } catch (e) {
-        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Проверь ключ (кнопка 🔑 сверху) или попробуй Mistral Small!';
+        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Проверь токен (кнопка 🔑 сверху) или попробуй Mistral Nemo!';
       }
       box.scrollTop = box.scrollHeight;
     }
     renderAiModels();
+    
     
     
   </script>
