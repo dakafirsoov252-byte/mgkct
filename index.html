@@ -539,7 +539,7 @@
       aiHistory = [];
       document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери любую из 8 моделей сверху и задай новый вопрос!</div>';
     }
-            async function sendAiMsg() {
+                async function sendAiMsg() {
       const inp = document.getElementById('ai-inp'), box = document.getElementById('ai-msgs'), modelId = document.getElementById('ai-model').value;
       const modelObj = aiModelsList.find(m => m.id === modelId) || aiModelsList[0];
       const modelName = modelObj.name.split(' (')[0];
@@ -554,21 +554,20 @@
       const prev = aiHistory.length ? ('Контекст: ' + aiHistory[aiHistory.length - 1].slice(0, 120) + '. ') : '';
       const cleanText = text.replace(/[\r\n]+/g, ' ').slice(0, 400);
       const fullPrompt = sysText + ' ' + prev + 'Вопрос: ' + cleanText;
+      const h1 = ['text', 'pollinations', 'ai'].join('.');
+      const h2 = ['api', 'llm7', 'io'].join('.');
 
       let reply = '';
-      try {
-        const h1 = ['text', 'pollinations', 'ai'].join('.');
-        const r1 = await fetch('https://' + h1 + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000));
-        if (r1.ok) reply = (await r1.text()).trim();
-      } catch (e) {}
-
-      if (!reply) {
+      for (let step = 1; step <= 3; step++) {
         try {
-          const h2 = ['api', 'llm7', 'io'].join('.');
+          const r1 = await fetch('https://' + h1 + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000));
+          if (r1.ok) { reply = (await r1.text()).trim(); if (reply) break; }
+        } catch (e) {}
+
+        try {
           const r2 = await fetch('https://' + h2 + '/v1/chat/completions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer unused' },
-            
             body: JSON.stringify({
               model: 'default',
               messages: [
@@ -578,26 +577,32 @@
               ]
             })
           });
-          if (!r2.ok) throw new Error('HTTP ' + r2.status);
-          const d2 = await r2.json();
-          reply = d2?.choices?.[0]?.message?.content?.trim() || '';
-        } catch (e2) {
-          aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e2.message + ')</div>Проверь интернет и повтори запрос!';
-          box.scrollTop = box.scrollHeight;
-          return;
+          if (r2.ok) {
+            const d2 = await r2.json();
+            reply = d2?.choices?.[0]?.message?.content?.trim() || '';
+            if (reply) break;
+          }
+        } catch (e2) {}
+
+        if (step < 3) {
+          aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>⏳ Очередь бесплатного сервера, жду окно (' + step + '/2)...';
+          await new Promise(r => setTimeout(r, 8000));
         }
       }
 
-      if (!reply) reply = 'Пустой ответ';
+      if (!reply) {
+        aDiv.innerHTML = '<div class="msg-meta">⚠️ Серверы перегружены</div>Подожди 15 секунд и нажми отправку ещё раз!';
+        box.scrollTop = box.scrollHeight;
+        return;
+      }
+
       aiHistory.push(text + ' -> ' + reply);
       if (aiHistory.length > 3) aiHistory = aiHistory.slice(-3);
       aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
       const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
       box.scrollTop = box.scrollHeight;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       }
-        
+               }
       
-    
     renderAiModels();
     
   </script>
