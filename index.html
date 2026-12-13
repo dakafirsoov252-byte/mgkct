@@ -556,8 +556,8 @@
 
       const msgs = [{ role: 'system', content: 'Ты ИИ-помощник студента колледжа МГКЦТ (Минск). Отвечай понятно, по делу и на русском языке.' }, ...aiHistory];
       try {
-        const host = ['models', 'inference', 'ai', 'azure', 'com'].join('.');
-        const apiUrl = 'https://' + host + '/chat/completions';
+        const host = ['models', 'github', 'ai'].join('.');
+        const apiUrl = 'https://' + host + '/inference/chat/completions';
         const res = await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GH_TOKEN },
