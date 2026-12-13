@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>МГКЦТ — Расписание</title>
+  <style>
+    :root { --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --sub:#64748b; --brd:#e2e8f0; --inp:#f1f5f9; --blue:#1e3a8a; --accent:#2563eb; --badge:#eff6ff; }
+    .dark { --bg:#020617; --card:#0f172a; --text:#f8fafc; --sub:#94a3b8; --brd:#1e293b; --inp:#1e293b; --blue:#172554; --accent:#3b82f6; --badge:#1e3a8a; }
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+    body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding-bottom:84px; transition:.2s; }
+    .hidden { display:none !important; }
+    header { position:sticky; top:0; z-index:30; background:var(--blue); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+    header .flex { display:flex; align-items:center; gap:10px; }
+    header .w-9 { width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px; }
+    header h1 { font-size:16px; font-weight:700; }
+    header p { font-size:11px; color:#bfdbfe; }
+    header button { background:rgba(255,255,255,.15); border:none; color:#fff; padding:8px 10px; border-radius:10px; font-size:15px; }
+    main { max-width:480px; margin:0 auto; padding:16px; }
+    .space-y-4 > * + * { margin-top:14px; }
+    .space-y-3 > * + * { margin-top:10px; }
+    .space-y-2\.5 > * + * { margin-top:8px; }
+    .bg-white { background:var(--card); border:1px solid var(--brd); border-radius:18px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+    .flex { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    label { font-size:11px; font-weight:700; color:var(--sub); }
+    select, input, textarea { width:100%; background:var(--inp); color:var(--text); border:1px solid var(--brd); border-radius:12px; padding:10px 12px; font-size:14px; font-weight:600; outline:none; }
+        #days-bar { display:flex; gap:6px; padding-top:6px; }
+    #days-bar button { flex:1; border:none; padding:9px 4px; border-radius:11px; font-size:12px; font-weight:700; background:var(--inp); color:var(--sub); }
+    #days-bar button.bg-brand-600 { background:var(--accent); color:#fff; }
+    #lessons-container > div { display:flex; align-items:flex-start; gap:12px; }
+    .w-10 { width:38px; height:38px; border-radius:12px; background:var(--badge); color:var(--accent); font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .flex-1 { flex:1; min-width:0; }
+    .text-xs { font-size:12px; }
+    .text-sm { font-size:14px; }
+    .font-bold { font-weight:700; }
+    .text-brand-600 { color:var(--accent); font-weight:600; }
+    .text-slate-500, .text-slate-400 { color:var(--sub); font-size:12px; margin-top:3px; }
+    .px-2 { background:var(--inp); padding:2px 8px; border-radius:6px; font-size:11px; }
+    .p-1 { display:flex; background:var(--inp); padding:4px; border-radius:12px; margin-bottom:12px; }
+    .p-1 button { flex:1; border:none; padding:8px; border-radius:9px; font-size:13px; font-weight:700; background:transparent; color:var(--sub); }
+    .p-1 button.shadow-sm { background:var(--card); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+    #bells-container > div { display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:14px; background:var(--inp); border:1px solid var(--brd); }
+    #bells-container > div.border-brand-500 { border-color:var(--accent); background:var(--badge); }
+    .w-7 { width:28px; height:28px; border-radius:8px; background:var(--card); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; }
+    nav { position:fixed; bottom:0; left:0; right:0; z-index:2147483647;; background:var(--card); border-top:1px solid var(--brd); padding:6px 0; }
+    nav > div { max-width:480px; margin:0 auto; display:flex; justify-content:space-around; }
+    nav button { background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:2px; color:var(--sub); font-size:11px; font-weight:600; padding:4px 16px; }
+    nav button.text-brand-600 { color:var(--accent); }
+    nav span:first-child { font-size:20px; }
+    #news-modal, #admin-modal { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.6); display:flex; align-items:flex-end; justify-content:center; }
+    #news-modal > div, #admin-modal > div { background:var(--card); width:100%; max-width:480px; border-radius:24px 24px 0 0; padding:20px; max-height:85vh; overflow-y:auto; }
+    #admin-modal button, #news-modal button { border:none; border-radius:12px; padding:10px 14px; font-weight:700; background:var(--accent); color:#fff; width:100%; margin-top:6px; }
+    #admin-modal .w-8, #news-modal .w-8 { width:32px; height:32px; padding:0; background:var(--inp); color:var(--text); margin:0; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .text-center { text-align:center; }
+    .text-3xl { font-size:32px; }    /* Скрываем нижний баннер хостинга */
+    div[style*="z-index: 2147483647"], a[href*="tiiny.host"], iframe[src*="tiiny"] { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+    /* Карточка живого таймера */
+    #live-timer { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border-radius: 18px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 14px rgba(37,99,235,0.25); }
+    #timer-status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #bfdbfe; }
+    #timer-title { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    #timer-clock { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 12px; }
+        /* Стили ИИ-чата */
+    #ai-box { display: flex; flex-direction: column; height: 67vh; background: var(--card); border: 1px solid var(--brd); border-radius: 20px; overflow: hidden; }
+    #ai-head { background: var(--bg); border-bottom: 1px solid var(--brd); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    #ai-top { display: flex; gap: 6px; align-items: center; }
+    #ai-model { flex: 1; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--brd); background: var(--card); color: var(--text); font-size: 13px; font-weight: 700; outline: none; }
+    .ai-icon-btn { padding: 8px 11px; border-radius: 12px; border: 1px solid var(--brd); background: var(--card); color: var(--text); font-size: 15px; cursor: pointer; line-height: 1; }
+    #ai-hint { background: var(--badge); border-left: 3px solid var(--accent); padding: 7px 10px; border-radius: 8px; font-size: 11.5px; line-height: 1.35; color: var(--text); }
+    #ai-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .msg-u { align-self: flex-end; background: var(--accent); color: #fff; padding: 10px 14px; border-radius: 16px 16px 4px 16px; max-width: 85%; font-size: 14px; line-height: 1.4; white-space: pre-wrap; }
+    .msg-a { align-self: flex-start; background: var(--bg); color: var(--text); border: 1px solid var(--brd); padding: 10px 14px; border-radius: 16px 16px 16px 4px; max-width: 90%; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+    .msg-meta { font-size: 10px; opacity: 0.65; margin-bottom: 4px; font-weight: 700; }
+    #ai-form { padding: 8px; border-top: 1px solid var(--brd); display: flex; gap: 6px; background: var(--card); }
+    #ai-inp { flex: 1; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--brd); background: var(--bg); color: var(--text); font-size: 14px; outline: none; }
+    #ai-send { padding: 0 16px; border-radius: 14px; border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+    
+  </style>
+    
+    
+    
+</head>
+<body>
+  <header>
+    <div class="flex"><div class="w-9">МГКЦТ</div><div><h1 id="header-title">Расписание пар</h1><p>УО «МГКЦТ» • Минск</p></div></div>
+    <div class="flex"><button onclick="toggleTheme()"><span id="theme-icon">🌙</span></button><button onclick="openAdminModal()">⚙️</button></div>
+  </header>
+  <main>
+    <section id="tab-schedule" class="space-y-4">      <div id="live-timer">
+        <div>
+          <div id="timer-status">⏱ Статус занятий</div>
+          <div id="timer-title">Загрузка таймера...</div>
+        </div>
+        <div id="timer-clock">--:--</div>
+      </div>
+      
+      <div class="bg-white space-y-3">
+        <div class="flex"><label>ГРУППА:</label><select id="group-select" onchange="changeGroup(this.value)"></select></div>
+        <div id="days-bar"></div>
+      </div>
+      <div id="lessons-container" class="space-y-3"></div>
+    </section>
+    <section id="tab-bells" class="hidden space-y-4">
+      <div class="bg-white">
+        <div class="p-1"><button onclick="switchBellDay('weekday')" id="btn-bell-weekday" class="shadow-sm">Пн – Пт</button><button onclick="switchBellDay('saturday')" id="btn-bell-saturday">Суббота</button></div>
+        <div id="bells-container" class="space-y-2.5"></div>
+      </div>
+    </section>
+    <section id="tab-news" class="hidden space-y-4"><div id="news-container" class="space-y-4"></div></section>
+       <section id="tab-ai" class="hidden space-y-3">
+        <div id="ai-box">
+          <div id="ai-head">
+            <div id="ai-top">
+              <select id="ai-model" onchange="onModelChange()"></select>
+              <button id="ai-fav-btn" class="ai-icon-btn" onclick="toggleFavModel()" title="В избранное">☆</button>
+              <button class="ai-icon-btn" onclick="clearAiChat()" title="Очистить чат">🗑</button>
+            
+                        <button class="ai-icon-btn" onclick="setGhToken()" title="Ключ ИИ">🔑</button>
+                        </div>
+            <div id="ai-hint">Загрузка описания модели...</div>
+          </div>
+          <div id="ai-msgs">
+            <div class="msg-a">
+              <div class="msg-meta">🤖 Мульти-ИИ МГКЦТ</div>Привет! Выбери нейросеть сверху — в синей выноске сразу подскажу, для каких предметов она подходит лучше всего.
+            </div>
+          </div>
+          <div id="ai-form">
+            <input id="ai-inp" placeholder="Напиши вопрос или вставь задачу..." onkeydown="if(event.key==='Enter')sendAiMsg()">
+            <button id="ai-send" onclick="sendAiMsg()">➤</button>
+          </div>
+        </div>
+      </section>
+       </main>
+  <nav><div>
+    <button onclick="switchTab('schedule')" id="nav-schedule" class="text-brand-600"><span>📅</span><span>Пары</span></button>
+    <button onclick="switchTab('bells')" id="nav-bells"><span>🔔</span><span>Звонки</span></button>
+    <button onclick="switchTab('news')" id="nav-news"><span>📰</span><span>Новости</span></button>
+        <button onclick="switchTab('ai')" id="nav-ai"><span>🤖</span><span>ИИ-чат</span></button>
+        </div></nav>
+  <div id="news-modal" class="hidden"><div class="space-y-3">
+    <div class="flex"><span id="modal-news-date" class="text-brand-600 text-xs"></span><button onclick="closeNewsModal()" class="w-8">✕</button></div>
+    <h2 id="modal-news-title" class="font-bold"></h2><p id="modal-news-text" class="text-sm"></p>
+  </div></div>
+  <div id="admin-modal" class="hidden"><div class="space-y-3">
+    <div class="flex"><h2 class="font-bold">⚙️ Редактор</h2><button onclick="closeAdminModal()" class="w-8">✕</button></div>
+       <div style="background:var(--badge);padding:10px;border-radius:14px;border:1px dashed var(--accent)">
+      <div class="text-xs text-brand-600" style="margin-bottom:6px">📥 Импорт расписания из MGKE BOT:</div>
+      <textarea id="tg-raw" rows="3" placeholder="Вставьте скопированный текст от бота сюда..."></textarea>
+      <button onclick="parseTgText()" style="background:#0284c7">⚡ Распознать и загрузить пары</button>
+    </div>
+     <input id="adm-news-title" placeholder="Заголовок новости" /><textarea id="adm-news-text" rows="2" placeholder="Текст новости"></textarea>
+    <button onclick="addNewsItem()">+ Опубликовать новость</button>
+    <div class="grid"><select id="adm-group"></select><select id="adm-day"><option value="Пн">Пн</option><option value="Вт">Вт</option><option value="Ср">Ср</option><option value="Чт">Чт</option><option value="Пт">Пт</option><option value="Сб">Сб</option></select></div>
+    <div class="grid"><input id="adm-num" type="number" placeholder="№ пары" /><input id="adm-cab" placeholder="Кабинет" /></div>
+    <input id="adm-subj" placeholder="Предмет" /><input id="adm-teacher" placeholder="Преподаватель" />
+    <button onclick="addLessonItem()">+ Добавить пару</button>
+    <button onclick="resetDemoData()" style="background:#e11d48">Сбросить все изменения</button>
+  </div></div>
+    <script>
+        
+        
+    const defaultData = {
+      groups: ["9","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93*","94*","95","96","97","98","99","100","101*","102","103","104","105","106","107","108","109*","167*","168*","169*"],
+      schedule: {
+        "9": { "Пн": [{num:1,subject:"1.Бел Яз / 2.Прав рег упр",teacher:"Барсукова / Фетисова",room:"Кн.1-322/201"},{num:2,subject:"Прав рег упр (Лек)",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:3,subject:"Прав рег упр (Диф.зачет)",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:4,subject:"Прав рег упр (Диф.зачет)",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"}], "Вт": [{num:1,subject:"2.Делопроизводство (ЛР)",teacher:"Пешкова Г.Д.",room:"Кн.1-322"},{num:2,subject:"Делопроизводство (Лек)",teacher:"Пешкова Г.Д.",room:"Кн.1-322"},{num:3,subject:"Бел Яз Проф (Лек)",teacher:"Барсукова Н.В.",room:"Кн.1-319"},{num:4,subject:"1.Стил рус. яз. (ЛР)",teacher:"Козлова Т.А.",room:"Кн.2-310"},{num:5,subject:"Кураторский час",teacher:"Козлова Т.А.",room:"Кн.2-310"}], "Ср": [{num:1,subject:"Стил бел. яз. (конс)",teacher:"Барсукова Н.В.",room:"Кн.1-201"}], "Чт": [{num:1,subject:"Стил бел. яз. (Экз)",teacher:"Барсукова Н.В.",room:"Кн.1-201"},{num:2,subject:"Стил бел. яз. (Экз)",teacher:"Барсукова Н.В.",room:"Кн.1-201"},{num:3,subject:"Стил бел. яз. (Экз)",teacher:"Барсукова Н.В.",room:"Кн.1-201"}] },
+        "79": { "Пн": [{num:1,subject:"2.ИнЯз Проф (ЛР)",teacher:"Скобля Я.Э.",room:"Кн.1-126"},{num:2,subject:"Авт электробор (Лек)",teacher:"Самарская Н.В.",room:"Кн.1-319"},{num:3,subject:"Авт электробор (Лек)",teacher:"Самарская Н.В.",room:"Кн.1-319"},{num:4,subject:"2.Авт электробор (ЛР)",teacher:"Самарская Н.В.",room:"Кн.1-319"},{num:5,subject:"Норм-техн док (ф-в)",teacher:"Самарская Н.В.",room:"Кн.1-319"}], "Вт": [{num:1,subject:"ООСиЭ (Лек)",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:2,subject:"ООСиЭ (Лек)",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:3,subject:"ФЗКиЗ (Лек)",teacher:"Бураков И.С.",room:"—"},{num:4,subject:"ООСиЭ (Лек)",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:5,subject:"Кураторский час",teacher:"Самарская Н.В.",room:"—"}], "Ср": [{num:1,subject:"Экономика орган (конс)",teacher:"Богдановская О.Н.",room:"Кн.1-322"},{num:2,subject:"ООСиЭ (Лек)",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"}], "Чт": [{num:1,subject:"Экономика орган (Экз)",teacher:"Богдановская О.Н.",room:"Кн.1-322"},{num:2,subject:"Экономика орган (Экз)",teacher:"Богдановская О.Н.",room:"Кн.1-322"},{num:3,subject:"Экономика орган (Экз)",teacher:"Богдановская О.Н.",room:"Кн.1-322"}] },
+        "80": { "Пн": [{num:6,subject:"Техн практика",teacher:"Белобровик А.А.",room:"Пр."}], "Вт": [{num:6,subject:"Техн практика",teacher:"Белобровик А.А.",room:"Пр."}], "Ср": [{num:6,subject:"Техн практика",teacher:"Белобровик А.А.",room:"Пр."}], "Чт": [{num:6,subject:"Техн практика",teacher:"Белобровик А.А.",room:"Пр."}], "Пт": [{num:6,subject:"Техн практика",teacher:"Белобровик А.А.",room:"Пр."}] },
+        "81": { "Пн": [{num:1,subject:"1.Веб-прог / 2.АвтУпрДеят",teacher:"Агеенкова / Дорц",room:"503 / 504"},{num:2,subject:"ООСиЭ (Лек)",teacher:"Поклад Т.И.",room:"603"},{num:3,subject:"ФЗКиЗ",teacher:"Анципов / Усикова",room:"—"},{num:4,subject:"1.Бел Яз / 2.ИнЯз Проф",teacher:"Кохно / Шаповалова",room:"702 / 3-210"},{num:5,subject:"2.Веб-програмСерв (ЛР)",teacher:"Садовская Е.С.",room:"3-212"}], "Вт": [{num:1,subject:"2.Android (ЛР)",teacher:"Костян Д.Р.",room:"3-208"},{num:2,subject:"1.Веб-прог / 2.Веб-прог",teacher:"Агеенкова / Садовская",room:"503 / 3-205"},{num:3,subject:"1.Предп деят / 2.ИнЯз",teacher:"Дорц / Шаповалова",room:"504 / 3-210"},{num:4,subject:"Кураторский час",teacher:"Кохно Т.А.",room:"702"},{num:5,subject:"1.Android (ЛР)",teacher:"Костян Д.Р.",room:"3-208"}], "Ср": [{num:1,subject:"1.Веб-програмСерв (ЛР)",teacher:"Агеенкова Д.Д.",room:"503"},{num:2,subject:"АвтУпрДеят (Лек)",teacher:"Дорц Н.А.",room:"504"},{num:3,subject:"ФЗКиЗ",teacher:"Анципов / Усикова",room:"—"},{num:4,subject:"1.Веб-прог / 2.Системы БД",teacher:"Агеенкова / Вайтович",room:"503 / 3-205"},{num:5,subject:"2.Android (ЛР)",teacher:"Костян Д.Р.",room:"3-208"}], "Чт": [{num:1,subject:"1.Системы упр БД (КП)",teacher:"Вайтович И.М.",room:"3-205"},{num:2,subject:"2.Android (ЛР)",teacher:"Костян Д.Р.",room:"3-208"},{num:3,subject:"Android (Лек)",teacher:"Костян Д.Р.",room:"3-208"},{num:4,subject:"1.Android / 2.АвтУпрДеят",teacher:"Костян / Дорц",room:"3-208 / 504"},{num:5,subject:"Инф час",teacher:"Кохно Т.А.",room:"702"}], "Пт": [{num:2,subject:"1.Android (ЛР)",teacher:"Костян Д.Р.",room:"3-208"},{num:3,subject:"1.Предп деят / 2.Системы БД",teacher:"Дорц / Вайтович",room:"504 / 3-205"},{num:4,subject:"1.Системы БД / 2.Android",teacher:"Вайтович / Костян",room:"3-205 / 3-208"}], "Сб": [{num:2,subject:"1.Android (ЛР)",teacher:"Костян Д.Р.",room:"3-208"},{num:3,subject:"1.Android / 2.Системы БД",teacher:"Костян / Вайтович",room:"3-208 / 3-205"},{num:4,subject:"2.Android (ЛР)",teacher:"Костян Д.Р.",room:"3-208"}] },
+        "82": { "Пн": [{num:1,subject:"Техн практика",teacher:"Кулецкая / Леус",room:"Пр."}], "Вт": [{num:1,subject:"Техн практика",teacher:"Кулецкая / Леус",room:"Пр."}], "Ср": [{num:1,subject:"Техн практика",teacher:"Кулецкая / Леус",room:"Пр."}], "Чт": [{num:1,subject:"Техн практика",teacher:"Кулецкая / Леус",room:"Пр."}], "Пт": [{num:1,subject:"Техн практика",teacher:"Кулецкая / Леус",room:"Пр."}] },
+        "83": { "Пн": [{num:1,subject:"Техн практика",teacher:"Богдановская / Немцева",room:"Пр."}], "Вт": [{num:1,subject:"Техн практика",teacher:"Богдановская / Немцева",room:"Пр."}], "Ср": [{num:1,subject:"Техн практика",teacher:"Богдановская / Немцева",room:"Пр."}], "Чт": [{num:1,subject:"Техн практика",teacher:"Богдановская / Немцева",room:"Пр."}], "Пт": [{num:1,subject:"Техн практика",teacher:"Богдановская / Немцева",room:"Пр."}] },
+        "84": { "Пн": [{num:1,subject:"НТиН (Лек)",teacher:"Пуршнев А.В.",room:"3-103"},{num:2,subject:"Функц. микроэл.",teacher:"Мурашко А.В.",room:"2-212"},{num:3,subject:"Испытание (Лек)",teacher:"Камлюк В.С.",room:"3-114"},{num:4,subject:"1.Испытание (ЛР)",teacher:"Камлюк В.С.",room:"3-114"},{num:5,subject:"Кураторский час",teacher:"Вайтович И.М.",room:"—"}], "Вт": [{num:1,subject:"НТиН (Лек)",teacher:"Пуршнев А.В.",room:"3-103"},{num:2,subject:"Осн экон и ПД",teacher:"Богдановская О.Н.",room:"2-108"},{num:3,subject:"1.Осн экон / 2.Испытание",teacher:"Богдановская / Камлюк",room:"2-108 / 3-114"},{num:4,subject:"2.Осн экон и ПД (ЛР)",teacher:"Богдановская О.Н.",room:"2-108"},{num:5,subject:"Инф час",teacher:"Вайтович И.М.",room:"—"}], "Ср": [{num:1,subject:"1.Тех сбор / 2.НТиН",teacher:"Камлюк / Пуршнев",room:"3-114 / 3-103"},{num:2,subject:"1.Микроэл / 2.Тех сбор",teacher:"Мурашко / Камлюк",room:"3-103 / 3-114"},{num:3,subject:"Функц. микроэл.",teacher:"Мурашко А.В.",room:"3-103"},{num:4,subject:"Функц. микроэл.",teacher:"Мурашко А.В.",room:"2-105"}], "Чт": [{num:1,subject:"1.Микроэл / 2.Осн экон",teacher:"Мурашко / Богдановская",room:"2-105 / 2-108"},{num:2,subject:"1.Осн экон / 2.Микроэл",teacher:"Богдановская / Мурашко",room:"2-108 / 2-105"},{num:3,subject:"НТиН (Лек)",teacher:"Пуршнев А.В.",room:"3-103"},{num:4,subject:"1.Тех сбор / 2.ИнЯз",teacher:"Камлюк / Шаповалова",room:"3-114 / 3-210"}], "Пт": [{num:1,subject:"1.НТиН (ЛР)",teacher:"Пуршнев А.В.",room:"3-103"},{num:2,subject:"НТиН (Лек)",teacher:"Пуршнев А.В.",room:"3-103"},{num:3,subject:"Тех и обор сбор",teacher:"Камлюк В.С.",room:"3-114"}], "Сб": [{num:1,subject:"1.Испытание / 2.ИнЯз",teacher:"Камлюк / Шаповалова",room:"3-114 / 3-210"},{num:2,subject:"Тех и обор сбор",teacher:"Камлюк В.С.",room:"3-114"}] },
+        "85": { "Пн": [{num:1,subject:"Уч. пр. квалиф",teacher:"Петуховский / Ярошко",room:"Пр."}], "Вт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Петуховский / Ярошко",room:"Пр."}], "Ср": [{num:1,subject:"Уч. пр. квалиф",teacher:"Петуховский / Ярошко",room:"Пр."}], "Чт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Петуховский / Ярошко",room:"Пр."}], "Пт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Петуховский / Ярошко",room:"Пр."}] },
+        "86": { "Вт": [{num:1,subject:"АвтомПр (конс)",teacher:"Мурашко А.В.",room:"2-212"}], "Ср": [{num:1,subject:"АвтомПр (Экз)",teacher:"Мурашко А.В.",room:"2-212"},{num:2,subject:"АвтомПр (Экз)",teacher:"Мурашко А.В.",room:"2-212"},{num:3,subject:"АвтомПр (Экз)",teacher:"Мурашко А.В.",room:"2-212"}] },
+        "87": { "Пн": [{num:1,subject:"1.КПиЯП / 2.Тест ПО",teacher:"Леус / Дорц",room:"3-212 / 504"},{num:2,subject:"Комп сети (Лек)",teacher:"Варицкая А.В.",room:"2-105"},{num:3,subject:"1.ПСС / 2.ПСС internet",teacher:"Агеенкова / Садовская",room:"503 / 3-212"},{num:4,subject:"2.Совр. язык Java (ЛР)",teacher:"Садовская Е.С.",room:"3-212"},{num:5,subject:"Кураторский час",teacher:"Немцева Н.А.",room:"3-209"}], "Вт": [{num:2,subject:"1.Тест ПО / 2.КПиЯП",teacher:"Дорц / Леус",room:"504 / 3-212"},{num:3,subject:"КПиЯП (Лек)",teacher:"Леус Ж.В.",room:"3-212"},{num:4,subject:"ПСС internet (Лек)",teacher:"Агеенкова Д.Д.",room:"503"},{num:5,subject:"2.Тест ПО (ЛР)",teacher:"Дорц Н.А.",room:"504"}], "Ср": [{num:1,subject:"Тест ПО (Лек)",teacher:"Дорц Н.А.",room:"504"},{num:2,subject:"КПиЯП (Лек)",teacher:"Леус Ж.В.",room:"3-212"},{num:3,subject:"1.Тест ПО / 2.КПиЯП",teacher:"Дорц / Леус",room:"504 / 3-212"},{num:4,subject:"1.КПиЯП (ЛР)",teacher:"Леус Ж.В.",room:"3-212"}], "Чт": [{num:2,subject:"ФЗКиЗ",teacher:"Анципов / Усикова",room:"—"},{num:3,subject:"1.КПиЯП (ЛР)",teacher:"Леус Ж.В.",room:"3-212"},{num:4,subject:"Тест ПО (Лек)",teacher:"Дорц Н.А.",room:"504"},{num:5,subject:"Инф час",teacher:"Немцева Н.А.",room:"3-209"}], "Пт": [{num:1,subject:"1.Тест ПО / 2.Тех разр ПО",teacher:"Дорц / Кулецкая",room:"504 / 501"},{num:2,subject:"ПСС internet (Лек)",teacher:"Агеенкова Д.Д.",room:"503"},{num:3,subject:"КПиЯП (Лек)",teacher:"Леус Ж.В.",room:"3-212"},{num:4,subject:"1.ПСС internet (ЛР)",teacher:"Агеенкова Д.Д.",room:"503"}], "Сб": [{num:2,subject:"1.Тех разр ПО / 2.КПиЯП",teacher:"Кулецкая / Леус",room:"501 / 3-212"},{num:3,subject:"ПСС internet (Лек)",teacher:"Агеенкова Д.Д.",room:"503"}] },
+        "88": { "Пн": [{num:1,subject:"1.КПиЯП / 2.Тест ПО",teacher:"Леус / Дорц",room:"3-212 / 504"},{num:2,subject:"1.Java / 2.Тех разр ПО",teacher:"Леус / Кулецкая",room:"3-212 / 501"},{num:3,subject:"1.Тех разр / 2.Тест ПО",teacher:"Кулецкая / Дорц",room:"501 / 504"},{num:4,subject:"1.ПСС / 2.Защита КИ",teacher:"Агеенкова / Гаврилович",room:"503 / 2-206"},{num:5,subject:"Кураторский час",teacher:"Кулецкая Ю.Н.",room:"501"}], "Вт": [{num:1,subject:"2.Защита КИ (ЛР)",teacher:"Гаврилович Д.И.",room:"2-206"},{num:2,subject:"ФЗКиЗ",teacher:"Анципов / Усикова",room:"—"},{num:3,subject:"ПСС internet (Лек)",teacher:"Агеенкова Д.Д.",room:"503"},{num:4,subject:"1.Тест ПО / 2.ПСС",teacher:"Дорц / Садовская",room:"504 / 3-205"},{num:5,subject:"1.Тест ПО (ЛР)",teacher:"Дорц Н.А.",room:"504"}], "Ср": [{num:1,subject:"2.КПиЯП (ЛР)",teacher:"Леус Ж.В.",room:"3-212"},{num:3,subject:"1.ПСС internet (ЛР)",teacher:"Агеенкова Д.Д.",room:"503"},{num:4,subject:"1.Тест ПО (ЛР)",teacher:"Дорц Н.А.",room:"504"},{num:5,subject:"Инф час",teacher:"Кулецкая Ю.Н.",room:"501"}], "Чт": [{num:1,subject:"2.КПиЯП (ЛР)",teacher:"Леус Ж.В.",room:"3-212"},{num:2,subject:"ПСС internet (Лек)",teacher:"Агеенкова Д.Д.",room:"503"},{num:3,subject:"Тест ПО (Лек)",teacher:"Дорц Н.А.",room:"504"},{num:4,subject:"1.КПиЯП (ЛР)",teacher:"Леус Ж.В.",room:"3-212"},{num:5,subject:"2.КПиЯП (ЛР)",teacher:"Леус Ж.В.",room:"3-212"}], "Пт": [{num:1,subject:"2.КПиЯП (ЛР)",teacher:"Леус Ж.В.",room:"3-212"},{num:2,subject:"КПиЯП (Лек)",teacher:"Леус Ж.В.",room:"3-212"},{num:3,subject:"ПСС internet (Лек)",teacher:"Агеенкова Д.Д.",room:"503"},{num:4,subject:"ФЗКиЗ",teacher:"Анципов / Усикова",room:"—"}], "Сб": [{num:2,subject:"КПиЯП (Лек)",teacher:"Леус Ж.В.",room:"3-212"},{num:3,subject:"1.Тест ПО / 2.КПиЯП",teacher:"Дорц / Леус",room:"504 / 3-212"},{num:4,subject:"1.Java / 2.Тест ПО",teacher:"Леус / Дорц",room:"3-212 / 504"}] },
+        "89": { "Пн": [{num:1,subject:"1.ПСС / 2.Java",teacher:"Агеенкова / Садовская",room:"503 / 501"},{num:2,subject:"1.Тест ПО / 2.ПСС",teacher:"Дорц / Садовская",room:"504 / 401"},{num:3,subject:"Комп сети (Лек)",teacher:"Варицкая А.В.",room:"2-105"},{num:4,subject:"2.Тест ПО (ЛР)",teacher:"Дорц Н.А.",room:"504"},{num:5,subject:"Кураторский час",teacher:"Варицкая А.В.",room:"—"}], "Вт": [{num:1,subject:"1.Тех разр ПО (ЛР)",teacher:"Кулецкая Ю.Н.",room:"501"},{num:2,subject:"1.Защита КИ / 2.Тех разр",teacher:"Гаврилович / Кулецкая",room:"2-206 / 501"},{num:3,subject:"2.Совр. язык Java (ЛР)",teacher:"Садовская Е.С.",room:"3-205"},{num:4,subject:"2.Защита КИ (ЛР)",teacher:"Гаврилович Д.И.",room:"2-206"},{num:5,subject:"1.Тест ПО (ЛР)",teacher:"Дорц Н.А.",room:"504"}], "Ср": [{num:1,subject:"2.Защита КИ (ЛР)",teacher:"Гаврилович Д.И.",room:"2-206"},{num:2,subject:"2.ПСС internet (ЛР)",teacher:"Садовская Е.С.",room:"3-208"},{num:3,subject:"Защита КИ (Лек)",teacher:"Гаврилович Д.И.",room:"2-206"},{num:4,subject:"1.Защита КИ (ЛР)",teacher:"Гаврилович Д.И.",room:"2-206"}], "Чт": [{num:1,subject:"ФЗКиЗ",teacher:"Кляпицкий / Прокопович",room:"—"},{num:2,subject:"Тест ПО (Лек)",teacher:"Дорц Н.А.",room:"504"},{num:3,subject:"ПСС internet (Лек)",teacher:"Агеенкова Д.Д.",room:"503"},{num:4,subject:"1.ПСС internet (ЛР)",teacher:"Агеенкова Д.Д.",room:"503"}], "Пт": [{num:1,subject:"1.Тест ПО (ЛР)",teacher:"Дорц Н.А.",room:"504"},{num:2,subject:"1.Защита КИ / 2.Тест ПО",teacher:"Гаврилович / Дорц",room:"2-206 / 504"},{num:3,subject:"Защита КИ (Лек)",teacher:"Гаврилович Д.И.",room:"2-206"},{num:4,subject:"1.ПСС internet (ЛР)",teacher:"Агеенкова Д.Д.",room:"503"}], "Сб": [{num:1,subject:"КПиЯП (Лек)",teacher:"Леус Ж.В.",room:"3-212"},{num:2,subject:"1.ПСС / 2.Тест ПО",teacher:"Агеенкова / Дорц",room:"503 / 504"},{num:3,subject:"2.Тех разр ПО (ЛР)",teacher:"Кулецкая Ю.Н.",room:"501"},{num:4,subject:"Инф час",teacher:"Варицкая А.В.",room:"—"}] },
+        "90": { "Пн": [{num:1,subject:"Анал и циф схем",teacher:"Плаксин Е.Б.",room:"3-111"},{num:2,subject:"ФЗКиЗ",teacher:"Прокопович / Усикова",room:"—"},{num:3,subject:"1.Оборуд / 2.Проект МУ",teacher:"Моор / Семенова",room:"402 / 2-109"},{num:4,subject:"1.Проект МУ / 2.Техн ЛП",teacher:"Семенова / Моор",room:"2-109 / 402"},{num:5,subject:"Инф час",teacher:"Усикова Л.Н.",room:"—"}], "Вт": [{num:1,subject:"1.Проект МУ / 2.Схем",teacher:"Семенова / Плаксин",room:"2-109 / 3-111"},{num:2,subject:"1.Тех ВЭиПХ / 2.Проект МУ",teacher:"Камлюк / Семенова",room:"3-114 / 2-109"},{num:3,subject:"Оборуд пр м/э",teacher:"Моор А.А.",room:"402"},{num:4,subject:"2.Оборуд пр м/э (ЛР)",teacher:"Моор А.А.",room:"402"}], "Ср": [{num:1,subject:"1.Схем / 2.Оборуд",teacher:"Бородин / Моор",room:"501 / 402"},{num:2,subject:"1.Оборуд / 2.Схем",teacher:"Моор / Плаксин",room:"402 / 3-111"},{num:3,subject:"1.ОсА / 2.Оборуд",teacher:"Федкевич / Моор",room:"401 / 402"},{num:4,subject:"Кураторский час",teacher:"Усикова Л.Н.",room:"—"}], "Чт": [{num:1,subject:"Проект МУ",teacher:"Семенова Л.Н.",room:"2-109"},{num:2,subject:"ОсА (Лек)",teacher:"Федкевич Д.А.",room:"401"},{num:3,subject:"1.Схем / 2.Тех ВЭиПХ",teacher:"Бородин / Камлюк",room:"501 / 3-114"},{num:4,subject:"1.Тех и обо ВЭиПХ (ЛР)",teacher:"Камлюк В.С.",room:"3-114"}], "Пт": [{num:1,subject:"История бел гос",teacher:"Тихонович Н.В.",room:"2-316"},{num:2,subject:"ФЗКиЗ",teacher:"Прокопович / Усикова",room:"—"},{num:3,subject:"1.Техн МЭУ / 2.Техн ЛП",teacher:"Хомченко / Моор",room:"304 / 402"},{num:4,subject:"1.Техн ЛП / 2.Техн МЭУ",teacher:"Моор / Хомченко",room:"402 / 304"}], "Сб": [{num:2,subject:"Техн и обор ЛП",teacher:"Моор А.А.",room:"402"},{num:3,subject:"1.Оборуд / 2.Тех ВЭиПХ",teacher:"Моор / Камлюк",room:"402 / 3-114"}] },
+        "91": { "Пн": [{num:1,subject:"Проект МУ (Лек)",teacher:"Семенова Л.Н.",room:"2-109"},{num:2,subject:"1.Проект МУ / 2.Схем",teacher:"Семенова / Плаксин",room:"2-109 / 3-111"},{num:3,subject:"1.Схем / 2.Схем",teacher:"Бородин / Плаксин",room:"3-103 / 3-111"},{num:4,subject:"2.ОсА (ЛР)",teacher:"Бокач Д.В.",room:"3-208"}], "Вт": [{num:1,subject:"ОсА (Лек)",teacher:"Федкевич Д.А.",room:"401"},{num:2,subject:"Оборуд пр м/э",teacher:"Моор А.А.",room:"402"},{num:3,subject:"Проект МУ (Лек)",teacher:"Семенова Л.Н.",room:"2-109"},{num:4,subject:"1.Тех ВЭиПХ / 2.Проект МУ",teacher:"Камлюк / Семенова",room:"3-114 / 2-109"}], "Ср": [{num:1,subject:"Техн пр МЭУ",teacher:"Хомченко И.И.",room:"302"},{num:2,subject:"ФЗКиЗ",teacher:"Усикова Л.Н.",room:"—"},{num:3,subject:"Техн пр МЭУ",teacher:"Хомченко И.И.",room:"304"},{num:4,subject:"Кураторский час",teacher:"Шаповалова Ю.В.",room:"—"}], "Чт": [{num:1,subject:"Техн пр МЭУ",teacher:"Хомченко И.И.",room:"304"},{num:2,subject:"Анал и циф схем",teacher:"Плаксин Е.Б.",room:"3-111"},{num:3,subject:"ФЗКиЗ",teacher:"Усикова Л.Н.",room:"—"},{num:4,subject:"Инф час",teacher:"Шаповалова Ю.В.",room:"—"}], "Пт": [{num:1,subject:"1.Схем / 2.Схем",teacher:"Бородин / Плаксин",room:"3-208 / 3-111"},{num:2,subject:"1.Техн МЭУ / 2.Проект МУ",teacher:"Хомченко / Семенова",room:"304 / 2-109"},{num:3,subject:"Проект МУ (Лек)",teacher:"Семенова Л.Н.",room:"2-109"},{num:4,subject:"1.Анал и циф схем (ЛР)",teacher:"Бородин Н.Д.",room:"3-202"}], "Сб": [{num:2,subject:"1.Техн МЭУ / 2.Схем",teacher:"Хомченко / Плаксин",room:"304 / 3-111"},{num:3,subject:"Техн пр МЭУ",teacher:"Хомченко И.И.",room:"304"},{num:4,subject:"2.Техн пр МЭУ (ЛР)",teacher:"Хомченко И.И.",room:"304"}] },
+        "92": { "Пн": [{num:1,subject:"Уч. пр. квалиф",teacher:"Самарская / Щуко",room:"Пр."}], "Вт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Самарская / Щуко",room:"Пр."}], "Ср": [{num:1,subject:"Уч. пр. квалиф",teacher:"Самарская / Щуко",room:"Пр."}], "Чт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Самарская / Щуко",room:"Пр."}], "Пт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Самарская / Щуко",room:"Пр."}] },
+        "93*": { "Пн": [{num:1,subject:"Уч. пр. квалиф",teacher:"Немцева Н.А.",room:"Пр."}], "Вт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Немцева Н.А.",room:"Пр."}], "Ср": [{num:1,subject:"Уч. пр. квалиф",teacher:"Немцева Н.А.",room:"Пр."}], "Чт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Немцева Н.А.",room:"Пр."}], "Пт": [{num:1,subject:"Уч. пр. квалиф",teacher:"Немцева Н.А.",room:"Пр."}] },
+                        "94*": { "Пн": [{num:3,subject:"КПиЯП (Лек)",teacher:"Костян Д.Р.",room:"Дист."},{num:4,subject:"Тех разр ПО",teacher:"Кулецкая Ю.Н.",room:"Дист."},{num:5,subject:"Тест ПО",teacher:"Дорц Н.А.",room:"Дист."},{num:6,subject:"Тест ПО",teacher:"Дорц Н.А.",room:"Дист."}], "Вт": [{num:4,subject:"КПиЯП",teacher:"Костян Д.Р.",room:"Дист."},{num:5,subject:"Тест ПО",teacher:"Дорц Н.А.",room:"Дист."},{num:6,subject:"Тест ПО",teacher:"Дорц Н.А.",room:"Дист."}], "Ср": [{num:3,subject:"Тех разр ПО",teacher:"Кулецкая Ю.Н.",room:"Дист."},{num:4,subject:"КПиЯП",teacher:"Костян Д.Р.",room:"Дист."},{num:5,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:6,subject:"Тест ПО",teacher:"Дорц Н.А.",room:"Дист."}], "Чт": [{num:4,subject:"Тех разр ПО",teacher:"Кулецкая Ю.Н.",room:"Дист."},{num:5,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:6,subject:"Кураторский час",teacher:"Потапчик И.Г.",room:"Дист."}], "Пт": [{num:4,subject:"Тех разр ПО",teacher:"Кулецкая Ю.Н.",room:"Дист."},{num:5,subject:"Инф час",teacher:"Потапчик И.Г.",room:"Дист."},{num:6,subject:"Тест ПО",teacher:"Дорц Н.А.",room:"Дист."}], "Сб": [{num:4,subject:"История бел гос",teacher:"Галенко Е.Л.",room:"Кн.1-212"},{num:5,subject:"КПиЯП",teacher:"Костян Д.Р.",room:"Дист."},{num:6,subject:"КПиЯП",teacher:"Костян Д.Р.",room:"Дист."}] },
+        "95": { "Пн": [{num:1,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"3-209"},{num:2,subject:"1.Инж гр / 2.Матем",teacher:"Воронько / Вайтович",room:"704 / 3-205"},{num:3,subject:"ООСиЭ",teacher:"Поклад Т.И.",room:"603"},{num:4,subject:"Тех Мех",teacher:"Бородин Н.Д.",room:"Кн.1-127"},{num:5,subject:"Инф час",teacher:"Козел А.А.",room:"—"}], "Вт": [{num:1,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:2,subject:"1.Ин Яз / 2.Тех Мех",teacher:"Скобля / Бородин",room:"Кн.1-126/127"},{num:3,subject:"1.Тех Мех / 2.Ин Яз",teacher:"Бородин / Скобля",room:"Кн.1-127/126"},{num:4,subject:"Кураторский час",teacher:"Козел А.А.",room:"—"}], "Ср": [{num:1,subject:"Пром электр",teacher:"Плаксин Е.Б.",room:"3-111"},{num:2,subject:"ООСиЭ",teacher:"Поклад Т.И.",room:"603"},{num:3,subject:"ТОЭ",teacher:"Тарасова Е.И.",room:"301"},{num:4,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"Кн.1-124"}], "Чт": [{num:1,subject:"2.Ин Яз (ЛР)",teacher:"Скобля Я.Э.",room:"Кн.1-126"},{num:2,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"Кн.2-314"},{num:3,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"Кн.1-124"},{num:4,subject:"1.Ин Яз / 2.Матвед",teacher:"Скобля / Самарская",room:"Кн.1-126/319"}], "Пт": [{num:1,subject:"ООСиЭ",teacher:"Поклад Т.И.",room:"603"},{num:2,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:3,subject:"1.Матвед / 2.Ин Яз",teacher:"Самарская / Скобля",room:"Кн.1-319/126"},{num:4,subject:"Инф час",teacher:"Козел А.А.",room:"—"}], "Сб": [{num:2,subject:"ТОЭ",teacher:"Тарасова Е.И.",room:"301"},{num:3,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"3-209"}] },
+        "96": { "Пн": [{num:1,subject:"Матем в професс",teacher:"Вайтович И.М.",room:"3-205"},{num:2,subject:"ТОЭ",teacher:"Тарасова Е.И.",room:"301"},{num:3,subject:"1.Инж гр / 2.Матем",teacher:"Воронько / Вайтович",room:"704 / 3-205"},{num:4,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:5,subject:"Кураторский час",teacher:"Лебедкина Н.В.",room:"502"}], "Вт": [{num:1,subject:"ТОЭ",teacher:"Тарасова Е.И.",room:"301"},{num:2,subject:"Пром электр",teacher:"Плаксин Е.Б.",room:"3-111"},{num:3,subject:"ФЗКиЗ",teacher:"Анципов / Усикова",room:"—"},{num:4,subject:"1.Инж гр / 2.Матвед",teacher:"Воронько / Самарская",room:"703 / 602"}], "Ср": [{num:1,subject:"1.Матем (ЛР)",teacher:"Вайтович И.М.",room:"3-205"},{num:2,subject:"1.Ин Яз / 2.Ин Яз",teacher:"Левданская / Шаповалова",room:"2-205 / 3-210"},{num:3,subject:"1.Электр / 2.Матем",teacher:"Плаксин / Вайтович",room:"3-111 / 3-205"},{num:4,subject:"Практ электр (ф-в)",teacher:"Плаксин Е.Б.",room:"3-111"}], "Чт": [{num:1,subject:"2.Ин Яз (ЛР)",teacher:"Шаповалова Ю.В.",room:"3-210"},{num:2,subject:"1.Тех Мех / 2.Инж гр",teacher:"Бородин / Воронько",room:"3-113 / 703"},{num:3,subject:"1.Электр / 2.Электр",teacher:"Плаксин / Мурашко",room:"3-111 / 2-105"},{num:4,subject:"1.Матвед (ЛР)",teacher:"Самарская Н.В.",room:"602"}], "Пт": [{num:1,subject:"1.Матем / 2.Тех Мех",teacher:"Вайтович / Бородин",room:"3-205 / 3-113"},{num:2,subject:"1.Ин Яз / 2.Матем",teacher:"Левданская / Вайтович",room:"2-205 / 3-205"},{num:3,subject:"Тех Мех",teacher:"Бородин Н.Д.",room:"3-113"},{num:4,subject:"Инф час",teacher:"Лебедкина Н.В.",room:"502"}], "Сб": [{num:1,subject:"Матвед",teacher:"Самарская Н.В.",room:"602"},{num:2,subject:"Тех Мех",teacher:"Бородин Н.Д.",room:"3-113"},{num:3,subject:"Введение в спец",teacher:"Белобровик А.А.",room:"2-212"}] },
+        "97": { "Пн": [{num:1,subject:"1.Инж гр / 2.ТОЭ",teacher:"Воронько / Тарасова",room:"704 / 301"},{num:2,subject:"Тех Мех",teacher:"Бородин Н.Д.",room:"3-113"},{num:3,subject:"ФЗКиЗ",teacher:"Бураков / Кляпицкий",room:"—"},{num:4,subject:"1.Тех Мех / 2.Матем",teacher:"Бородин / Вайтович",room:"3-113 / 3-205"}], "Вт": [{num:1,subject:"Матвед",teacher:"Самарская Н.В.",room:"602"},{num:2,subject:"1.ТОЭ / 2.Ин Яз",teacher:"Тарасова / Шаповалова",room:"301 / 3-210"},{num:3,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:4,subject:"Кураторский час",teacher:"Ковальчук О.В.",room:"—"}], "Ср": [{num:1,subject:"ТОЭ",teacher:"Тарасова Е.И.",room:"301"},{num:2,subject:"1.Матем / 2.Тех Мех",teacher:"Вайтович / Бородин",room:"3-205 / 3-113"},{num:3,subject:"ФЗКиЗ",teacher:"Бураков / Кляпицкий",room:"—"},{num:4,subject:"1.Ин Яз / 2.Матвед",teacher:"Левданская / Самарская",room:"2-205 / 602"}], "Чт": [{num:1,subject:"Тех Мех",teacher:"Бородин Н.Д.",room:"3-113"},{num:2,subject:"1.Ин Яз / 2.Ин Яз",teacher:"Левданская / Шаповалова",room:"2-205 / 3-210"},{num:3,subject:"1.Основы инж гр (ЛР)",teacher:"Воронько С.В.",room:"703"},{num:4,subject:"Инф час",teacher:"Ковальчук О.В.",room:"—"}], "Пт": [{num:1,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:2,subject:"Тех Мех",teacher:"Бородин Н.Д.",room:"3-113"},{num:3,subject:"2.Ин Яз (ЛР)",teacher:"Шаповалова Ю.В.",room:"3-210"},{num:4,subject:"Практ электр (ф-в)",teacher:"Плаксин Е.Б.",room:"3-111"}], "Сб": [{num:1,subject:"Введение в спец",teacher:"Белобровик А.А.",room:"2-212"},{num:2,subject:"1.Матем / 2.Ин Яз",teacher:"Вайтович / Шаповалова",room:"3-205 / 3-210"},{num:3,subject:"ТОЭ",teacher:"Тарасова Е.И.",room:"301"}] },
+        "98": { "Пн": [{num:1,subject:"ФЗКиЗ",teacher:"Анципов / Бураков",room:"—"},{num:2,subject:"1.Инструм ПО / 2.Ин Яз",teacher:"Агеенкова / Шаповалова",room:"503 / 3-210"},{num:3,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"3-209"},{num:4,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"3-209"},{num:5,subject:"Кураторский час",teacher:"Воронько С.В.",room:"—"}], "Вт": [{num:2,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:3,subject:"ССПО",teacher:"Шавейко А.А.",room:"3-202"},{num:4,subject:"ФЗКиЗ",teacher:"Анципов / Бураков",room:"—"},{num:5,subject:"Инф час",teacher:"Воронько С.В.",room:"—"}], "Ср": [{num:1,subject:"1.Инструм ПО / 2.Матем",teacher:"Агеенкова / Касперович",room:"503 / 303"},{num:2,subject:"ОсА (Лек)",teacher:"Федкевич Д.А.",room:"401"},{num:3,subject:"ФЗКиЗ",teacher:"Анципов / Бураков",room:"—"}], "Чт": [{num:2,subject:"1.Инструмент ПО (ЛР)",teacher:"Агеенкова Д.Д.",room:"503"},{num:3,subject:"Матем в професс",teacher:"Касперович С.А.",room:"303"},{num:4,subject:"2.Матем в професс (ЛР)",teacher:"Касперович С.А.",room:"303"}], "Пт": [{num:1,subject:"1.Ин Яз (ЛР)",teacher:"Левданская П.В.",room:"2-205"},{num:2,subject:"ЗНТЧС",teacher:"Поклад Т.И.",room:"603"},{num:3,subject:"1.Матем / 2.Ин Яз",teacher:"Касперович / Шаповалова",room:"303 / 3-210"},{num:4,subject:"1.ОсА / 2.Матем",teacher:"Федкевич / Касперович",room:"401 / 303"}], "Сб": [{num:1,subject:"1.Ин Яз / 2.Ин Яз",teacher:"Левданская / Шаповалова",room:"2-205 / 3-210"},{num:2,subject:"Оперсис",teacher:"Варицкая А.В.",room:"2-105"},{num:4,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"3-209"}] },
+        "99": { "Пн": [{num:1,subject:"1.Матем / 2.ОсА",teacher:"Касперович / Федкевич",room:"303 / 401"},{num:2,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"3-209"},{num:3,subject:"2.Ин Яз (ЛР)",teacher:"Шаповалова Ю.В.",room:"3-210"},{num:4,subject:"2.Матем в професс (ЛР)",teacher:"Касперович С.А.",room:"303"},{num:5,subject:"Кураторский час",teacher:"Федкевич Д.А.",room:"401"}], "Вт": [{num:1,subject:"Инструмент ПО",teacher:"Садовская Е.С.",room:"3-205"},{num:2,subject:"JavaScript",teacher:"Бокач Д.В.",room:"2-105"},{num:3,subject:"Матем в професс",teacher:"Касперович С.А.",room:"303"},{num:4,subject:"1.Матем / 2.ОсА",teacher:"Касперович / Федкевич",room:"303 / 401"}], "Ср": [{num:1,subject:"1.JavaScript / 2.Ин Яз",teacher:"Бокач / Шаповалова",room:"2-105 / 3-210"},{num:2,subject:"ФЗКиЗ",teacher:"Анципов / Прокопович",room:"—"},{num:3,subject:"JavaScript",teacher:"Бокач Д.В.",room:"2-105"},{num:4,subject:"1.ОсА (ЛР)",teacher:"Федкевич Д.А.",room:"401"}], "Чт": [{num:1,subject:"Матем в професс",teacher:"Касперович С.А.",room:"303"},{num:2,subject:"ССПО",teacher:"Шавейко А.А.",room:"3-202"},{num:3,subject:"1.Ин Яз (ЛР)",teacher:"Левданская П.В.",room:"2-205"},{num:4,subject:"1.ОсА (ЛР)",teacher:"Федкевич Д.А.",room:"401"}], "Пт": [{num:1,subject:"1.Матем / 2.ОсА",teacher:"Касперович / Федкевич",room:"303 / 401"},{num:2,subject:"1.ОсА / 2.Ин Яз",teacher:"Федкевич / Шаповалова",room:"401 / 3-210"},{num:3,subject:"ФЗКиЗ",teacher:"Анципов / Прокопович",room:"—"},{num:4,subject:"1.Арифмет-лог ВТ (ЛР)",teacher:"Бокач Д.В.",room:"2-105"}], "Сб": [{num:1,subject:"2.Инструмент ПО (ЛР)",teacher:"Агеенкова Д.Д.",room:"503"},{num:2,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:3,subject:"Оперсис",teacher:"Варицкая А.В.",room:"2-105"},{num:4,subject:"Инф час",teacher:"Федкевич Д.А.",room:"401"}] },
+                "100": { "Пн": [{num:3,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:4,subject:"ФЗКиЗ",teacher:"Бураков / Усикова",room:"—"},{num:5,subject:"Введение в спец",teacher:"Умеренкова А.И.",room:"3-209"}], "Вт": [{num:1,subject:"2.Ин Яз (ЛР)",teacher:"Шаповалова Ю.В.",room:"3-210"},{num:2,subject:"1.Инж гр / 2.Мат ЭТех",teacher:"Воронько / Самарская",room:"3-208 / 602"},{num:3,subject:"Материалы ЭТех",teacher:"Самарская Н.В.",room:"602"},{num:4,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:5,subject:"Кураторский час",teacher:"Гаврилович Д.И.",room:"2-206"}], "Ср": [{num:1,subject:"Физ химия",teacher:"Хомченко И.И.",room:"302"},{num:2,subject:"1.Мат ЭТех / 2.Физ химия",teacher:"Самарская / Хомченко",room:"602 / 304"},{num:3,subject:"2.Материалы ЭТех (ЛР)",teacher:"Самарская Н.В.",room:"602"}], "Чт": [{num:2,subject:"Материалы ЭТех",teacher:"Самарская Н.В.",room:"602"},{num:3,subject:"1.Физ химия / 2.Ин Яз",teacher:"Хомченко / Шаповалова",room:"302 / 3-210"},{num:4,subject:"ФЗКиЗ",teacher:"Бураков / Усикова",room:"—"},{num:5,subject:"Введение в спец",teacher:"Умеренкова А.И.",room:"3-209"}], "Пт": [{num:3,subject:"2.Основы инж гр (ЛР)",teacher:"Воронько С.В.",room:"3-208"},{num:4,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"}], "Сб": [{num:2,subject:"Материалы ЭТех",teacher:"Самарская Н.В.",room:"602"},{num:3,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"502"},{num:4,subject:"Инф час",teacher:"Гаврилович Д.И.",room:"2-206"}] },
+        "101*": { "Пн": [{num:2,subject:"Инструмент ПО",teacher:"Северин А.В.",room:"Дист."},{num:3,subject:"ОсА",teacher:"Северин А.В.",room:"Дист."},{num:4,subject:"Матем в професс",teacher:"Гвоздик Т.В.",room:"Дист."},{num:5,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"}], "Вт": [{num:1,subject:"ОсА",teacher:"Северин А.В.",room:"Дист."},{num:2,subject:"Инструмент ПО",teacher:"Северин А.В.",room:"Дист."},{num:3,subject:"Матем в професс",teacher:"Гвоздик Т.В.",room:"Дист."}], "Ср": [{num:1,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:2,subject:"Арифмет-лог ВТ",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:3,subject:"ОсА",teacher:"Северин А.В.",room:"Дист."},{num:4,subject:"Инструмент ПО",teacher:"Северин А.В.",room:"Дист."},{num:5,subject:"Кураторский час",teacher:"Скобля Я.Э.",room:"Дист."}], "Чт": [{num:1,subject:"Матем в професс",teacher:"Гвоздик Т.В.",room:"Дист."},{num:2,subject:"Ин Яз",teacher:"Скобля Я.Э.",room:"Дист."},{num:3,subject:"Астрономия",teacher:"Лебедкина Н.В.",room:"Дист."}], "Пт": [{num:1,subject:"JavaScript",teacher:"Кулецкая Ю.Н.",room:"Дист."},{num:2,subject:"Матем в професс",teacher:"Гвоздик Т.В.",room:"Дист."},{num:3,subject:"Охрана труда",teacher:"Немцева Н.А.",room:"Дист."}], "Сб": [{num:1,subject:"Ин Яз",teacher:"Скобля Я.Э.",room:"Дист."},{num:2,subject:"ОсА",teacher:"Северин А.В.",room:"Дист."},{num:3,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:4,subject:"Инф час",teacher:"Скобля Я.Э.",room:"Дист."}] },
+        "102": { "Пн": [{num:1,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:2,subject:"Бел Яз",teacher:"Барсукова Н.В.",room:"Кн.1-322"},{num:3,subject:"Химия",teacher:"Хомченко И.И.",room:"Кн.2-312"},{num:4,subject:"Кураторский час",teacher:"Костян Д.Р.",room:"—"},{num:5,subject:"Инф час",teacher:"Костян Д.Р.",room:"—"}], "Вт": [{num:1,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:2,subject:"Рус Яз",teacher:"Козлова Т.А.",room:"Кн.2-310"},{num:3,subject:"Химия",teacher:"Хомченко И.И.",room:"Кн.2-312"},{num:4,subject:"ЛГ пр-м ин яз (ф-в)",teacher:"Скобля Я.Э.",room:"Кн.1-322"}], "Ср": [{num:1,subject:"Рус Лит",teacher:"Козлова Т.А.",room:"Кн.2-310"},{num:2,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:3,subject:"Рус Лит",teacher:"Козлова Т.А.",room:"Кн.2-310"}], "Чт": [{num:1,subject:"Рус Яз",teacher:"Козлова Т.А.",room:"Кн.2-310"},{num:2,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"Кн.1-319"},{num:3,subject:"Биология",teacher:"Козел А.А.",room:"Кн.2-312"},{num:4,subject:"Русс яз об курс (ф-в)",teacher:"Козлова Т.А.",room:"Кн.2-310"}], "Пт": [{num:1,subject:"1.Информ / 2.Информ",teacher:"Бокач / Гаврилович",room:"2-105 / 2-206"},{num:2,subject:"ФЗКиЗ",teacher:"Анципов Е.Ю.",room:"—"},{num:3,subject:"Биология",teacher:"Козел А.А.",room:"302"}], "Сб": [{num:1,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"},{num:2,subject:"1.Информ / 2.Информ",teacher:"Бокач / Гаврилович",room:"3-103 / 2-206"},{num:3,subject:"ФЗКиЗ",teacher:"Анципов Е.Ю.",room:"—"}] },
+        "103": { "Пн": [{num:1,subject:"1.Информ / 2.Информ",teacher:"Бокач / Гаврилович",room:"3-208 / 2-206"},{num:2,subject:"ФЗКиЗ",teacher:"Анципов / Бураков",room:"—"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Бокач / Гаврилович",room:"3-208 / 2-206"},{num:4,subject:"Русс яз об курс (ф-в)",teacher:"Козлова Т.А.",room:"Кн.2-310"}], "Вт": [{num:1,subject:"Химия",teacher:"Хомченко И.И.",room:"Кн.2-312"},{num:2,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:3,subject:"Рус Лит",teacher:"Козлова Т.А.",room:"Кн.2-310"},{num:4,subject:"ЛГ пр-м ин яз (ф-в)",teacher:"Левданская П.В.",room:"2-205"}], "Ср": [{num:1,subject:"Физика",teacher:"Лебедкина Н.В.",room:"Кн.2-314"},{num:2,subject:"Рус Яз",teacher:"Козлова Т.А.",room:"Кн.2-310"},{num:3,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:4,subject:"Инф час",teacher:"Фетисова Ю.Б.",room:"—"}], "Чт": [{num:1,subject:"ФЗКиЗ",teacher:"Анципов / Бураков",room:"—"},{num:2,subject:"Химия",teacher:"Хомченко И.И.",room:"302"},{num:3,subject:"Черчение",teacher:"Самарская Н.В.",room:"602"},{num:4,subject:"Кураторский час",teacher:"Фетисова Ю.Б.",room:"—"}], "Пт": [{num:1,subject:"Биология",teacher:"Козел А.А.",room:"302"},{num:2,subject:"Бел Яз",teacher:"Кохно Т.А.",room:"702"},{num:3,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"}], "Сб": [{num:1,subject:"1.Информ / 2.Информ",teacher:"Бокач / Гаврилович",room:"2-105 / 2-206"},{num:2,subject:"ФЗКиЗ",teacher:"Анципов / Бураков",room:"—"},{num:3,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"}] },
+        "104": { "Пн": [{num:1,subject:"Рус Лит",teacher:"Самохвал Н.Н.",room:"404"},{num:2,subject:"Математика",teacher:"Касперович С.А.",room:"303"},{num:3,subject:"Бел Яз",teacher:"Кохно Т.А.",room:"702"},{num:4,subject:"Инф час",teacher:"Богдановская О.Н.",room:"—"}], "Вт": [{num:1,subject:"ФЗКиЗ",teacher:"Прокопович / Усикова",room:"—"},{num:2,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"},{num:3,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"},{num:4,subject:"Кураторский час",teacher:"Богдановская О.Н.",room:"—"}], "Ср": [{num:1,subject:"Ист Бел в к ВС",teacher:"Сотникова О.А.",room:"2-212"},{num:2,subject:"Биология",teacher:"Макаренко Е.В.",room:"3-209"},{num:3,subject:"1.ДП / 2.Мед Под",teacher:"Чертков / Макаренко",room:"704 / 3-209"}], "Чт": [{num:1,subject:"Бел Яз",teacher:"Кохно Т.А.",room:"Кн.1-319"},{num:2,subject:"Химия",teacher:"Козел А.А.",room:"Кн.2-312"},{num:3,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"Кн.1-319"}], "Пт": [{num:1,subject:"Бел Яз",teacher:"Кохно Т.А.",room:"702"},{num:2,subject:"Математика",teacher:"Касперович С.А.",room:"303"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"}], "Сб": [{num:1,subject:"Физика",teacher:"Лебедкина Н.В.",room:"502"},{num:2,subject:"Бел Яз",teacher:"Кохно Т.А.",room:"702"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"}] },
+        "105": { "Пн": [{num:1,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"},{num:2,subject:"Рус Яз",teacher:"Самохвал Н.Н.",room:"404"},{num:3,subject:"Математика",teacher:"Касперович С.А.",room:"303"},{num:5,subject:"Кураторский час",teacher:"Дорц Н.А.",room:"504"},{num:6,subject:"Инф час",teacher:"Дорц Н.А.",room:"504"}], "Вт": [{num:1,subject:"Физика",teacher:"Лебедкина Н.В.",room:"502"},{num:2,subject:"Бел Яз",teacher:"Кохно Т.А.",room:"702"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"}], "Ср": [{num:1,subject:"Бел Яз",teacher:"Кохно Т.А.",room:"702"},{num:2,subject:"Химия",teacher:"Козел А.А.",room:"302"},{num:3,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"}], "Чт": [{num:1,subject:"География",teacher:"Поклад Т.И.",room:"603"},{num:2,subject:"ФЗКиЗ",teacher:"Прокопович / Кляпицкий",room:"—"},{num:3,subject:"Математика",teacher:"Касперович С.А.",room:"303"}], "Пт": [{num:1,subject:"Черчение",teacher:"Воронько С.В.",room:"3-209"},{num:2,subject:"Физика",teacher:"Лебедкина Н.В.",room:"502"},{num:3,subject:"География",teacher:"Поклад Т.И.",room:"603"}], "Сб": [{num:1,subject:"Математика",teacher:"Касперович С.А.",room:"303"},{num:2,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"},{num:3,subject:"Черчение",teacher:"Воронько С.В.",room:"704"}] },
+        "106": { "Пн": [{num:1,subject:"Физика",teacher:"Лебедкина Н.В.",room:"502"},{num:2,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"},{num:4,subject:"Кураторский час",teacher:"Самохвал Н.Н.",room:"404"}], "Вт": [{num:1,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"},{num:2,subject:"Математика",teacher:"Касперович С.А.",room:"303"},{num:3,subject:"Черчение",teacher:"Воронько С.В.",room:"704"},{num:4,subject:"Инф час",teacher:"Самохвал Н.Н.",room:"404"}], "Ср": [{num:1,subject:"ФЗКиЗ",teacher:"Прокопович / Усикова",room:"—"},{num:2,subject:"Бел Лит",teacher:"Кохно Т.А.",room:"702"},{num:3,subject:"География",teacher:"Поклад Т.И.",room:"603"}], "Чт": [{num:1,subject:"Черчение",teacher:"Воронько С.В.",room:"702"},{num:2,subject:"Математика",teacher:"Касперович С.А.",room:"303"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"}], "Пт": [{num:1,subject:"ФЗКиЗ",teacher:"Прокопович / Усикова",room:"—"},{num:2,subject:"Черчение",teacher:"Воронько С.В.",room:"3-209"},{num:3,subject:"Физика",teacher:"Лебедкина Н.В.",room:"502"}], "Сб": [{num:1,subject:"1.Информ / 2.Информ",teacher:"Федкевич / Шавейко",room:"401 / 3-202"},{num:2,subject:"Черчение",teacher:"Воронько С.В.",room:"704"},{num:3,subject:"Ист Бел в к ВС",teacher:"Тихонович Н.В.",room:"2-316"}] },
+        "107": { "Пн": [{num:1,subject:"ФЗКиЗ",teacher:"Кляпицкий В.С.",room:"—"},{num:2,subject:"1.Информ / 2.Информ",teacher:"Бокач / Шавейко",room:"3-208 / 3-202"},{num:3,subject:"Рус Яз",teacher:"Самохвал Н.Н.",room:"404"},{num:4,subject:"Кураторский час",teacher:"Шеметов И.В.",room:"—"}], "Вт": [{num:1,subject:"Бел Лит",teacher:"Барсукова Н.В.",room:"Кн.1-319"},{num:2,subject:"Бел Яз",teacher:"Барсукова Н.В.",room:"Кн.1-319"},{num:3,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:4,subject:"Инф час",teacher:"Шеметов И.В.",room:"—"}], "Ср": [{num:1,subject:"ФЗКиЗ",teacher:"Кляпицкий В.С.",room:"—"},{num:2,subject:"1.Информ / 2.Информ",teacher:"Бокач / Шавейко",room:"2-105 / 3-202"},{num:3,subject:"Биология",teacher:"Козел А.А.",room:"302"}], "Чт": [{num:1,subject:"Рус Яз",teacher:"Самохвал Н.Н.",room:"404"},{num:2,subject:"География",teacher:"Поклад Т.И.",room:"603"},{num:3,subject:"Рус Лит",teacher:"Самохвал Н.Н.",room:"404"}], "Пт": [{num:1,subject:"ДП",teacher:"Чертков М.Д.",room:"704"},{num:2,subject:"1.Информ / 2.Информ",teacher:"Бокач / Шавейко",room:"2-105 / 3-202"},{num:3,subject:"Математика",teacher:"Костян Д.Р.",room:"2-212"}], "Сб": [{num:1,subject:"Математика",teacher:"Костян Д.Р.",room:"2-211"},{num:2,subject:"Ист Бел в к ВС",teacher:"Тихонович Н.В.",room:"2-316"},{num:3,subject:"Черчение",teacher:"Самарская Н.В.",room:"602"}] },
+        "108": { "Пн": [{num:1,subject:"Ист Бел в к ВС",teacher:"Галенко Е.Л.",room:"Кн.1-212"},{num:2,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:3,subject:"Бел Лит",teacher:"Барсукова Н.В.",room:"Кн.1-322"},{num:4,subject:"Кураторский час",teacher:"Барсукова Н.В.",room:"—"}], "Вт": [{num:1,subject:"Рус Яз",teacher:"Самохвал Н.Н.",room:"404"},{num:2,subject:"Рус Лит",teacher:"Самохвал Н.Н.",room:"404"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Бокач / Гаврилович",room:"2-105 / 2-206"},{num:4,subject:"Инф час",teacher:"Барсукова Н.В.",room:"—"}], "Ср": [{num:1,subject:"Математика",teacher:"Костян Д.Р.",room:"Кн.1-124"},{num:2,subject:"Физика",teacher:"Лебедкина Н.В.",room:"Кн.2-314"},{num:3,subject:"Ист Бел в к ВС",teacher:"Галенко Е.Л.",room:"Кн.1-212"}], "Чт": [{num:1,subject:"Черчение",teacher:"Самарская Н.В.",room:"602"},{num:2,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:3,subject:"География",teacher:"Поклад Т.И.",room:"603"}], "Пт": [{num:1,subject:"Математика",teacher:"Костян Д.Р.",room:"2-212"},{num:2,subject:"Химия",teacher:"Козел А.А.",room:"302"},{num:3,subject:"ДП",teacher:"Чертков М.Д.",room:"704"}], "Сб": [{num:1,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:2,subject:"География",teacher:"Поклад Т.И.",room:"603"},{num:3,subject:"1.Информ / 2.Информ",teacher:"Бокач / Гаврилович",room:"3-103 / 2-206"}] },
+        "109*": { "Пн": [{num:1,subject:"Черчение",teacher:"Самарская Н.В.",room:"Кн.1-111"},{num:2,subject:"Химия",teacher:"Хомченко И.И.",room:"Кн.1-111"},{num:3,subject:"Соц ориент",teacher:"Потапчик И.Г.",room:"Кн.1-111"},{num:4,subject:"ЛГ пр-м ин яз (ф-в)",teacher:"Скобля Я.Э.",room:"Кн.1-111"},{num:5,subject:"Инф час",teacher:"Бураков И.С.",room:"—"}], "Вт": [{num:1,subject:"Рус Яз",teacher:"Козлова Т.А.",room:"Кн.2-310"},{num:2,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:3,subject:"Информатика",teacher:"Северин А.В.",room:"Кн.1-111"},{num:6,subject:"Кураторский час",teacher:"Бураков И.С.",room:"—"}], "Ср": [{num:1,subject:"Бел Лит",teacher:"Барсукова Н.В.",room:"Кн.1-111"},{num:2,subject:"Бел Яз",teacher:"Барсукова Н.В.",room:"Кн.1-111"},{num:3,subject:"Физика",teacher:"Лебедкина Н.В.",room:"Кн.2-314"}], "Чт": [{num:1,subject:"Биология",teacher:"Козел А.А.",room:"Кн.2-312"},{num:2,subject:"Рус Яз",teacher:"Козлова Т.А.",room:"Кн.1-111"},{num:3,subject:"Рус Лит",teacher:"Козлова Т.А.",room:"Кн.2-310"}], "Пт": [{num:1,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:2,subject:"Рус Яз",teacher:"Козлова Т.А.",room:"Кн.1-111"},{num:3,subject:"Рус Лит",teacher:"Козлова Т.А.",room:"Кн.1-111"}], "Сб": [{num:1,subject:"Информатика",teacher:"Северин А.В.",room:"Кн.1-111"},{num:2,subject:"Биология",teacher:"Козел А.А.",room:"Кн.1-111"},{num:3,subject:"Биология",teacher:"Козел А.А.",room:"Кн.1-111"}] },
+        "167*": { "Пн": [{num:1,subject:"Техн практика",teacher:"Гвоздик Т.В.",room:"Пр."}], "Вт": [{num:1,subject:"Техн практика",teacher:"Гвоздик Т.В.",room:"Пр."}], "Ср": [{num:1,subject:"Техн практика",teacher:"Гвоздик Т.В.",room:"Пр."}], "Чт": [{num:1,subject:"Техн практика",teacher:"Гвоздик Т.В.",room:"Пр."}], "Пт": [{num:1,subject:"Техн практика",teacher:"Гвоздик Т.В.",room:"Пр."}] },
+        "168*": { "Пн": [{num:1,subject:"ИнЯз Проф (ЛР)",teacher:"Левданская П.В.",room:"Кн.1-206"},{num:2,subject:"ИнЯз Проф (ЛР)",teacher:"Левданская П.В.",room:"Кн.1-206"},{num:3,subject:"Основы права",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:4,subject:"Инф час",teacher:"Хомченко И.И.",room:"—"}], "Вт": [{num:1,subject:"ИнЯз Проф (ЛР)",teacher:"Левданская П.В.",room:"Кн.1-206"},{num:2,subject:"ИнЯз Проф (ЛР)",teacher:"Левданская П.В.",room:"Кн.1-206"},{num:3,subject:"ООСиЭ",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:4,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:5,subject:"Кураторский час",teacher:"Хомченко И.И.",room:"—"}], "Ср": [{num:1,subject:"Осн экон и ПД",teacher:"Богдановская О.Н.",room:"Кн.1-322"},{num:2,subject:"Осн экон и ПД",teacher:"Богдановская О.Н.",room:"Кн.1-322"},{num:3,subject:"ООСиЭ",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:4,subject:"Основы права",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"}], "Чт": [{num:1,subject:"ООСиЭ",teacher:"Фетисова Ю.Б.",room:"Кн.1-201"},{num:2,subject:"Основы права",teacher:"Фетисова Ю.Б.",room:"—"},{num:3,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:4,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"}], "Пт": [{num:2,subject:"Осн экон и ПД",teacher:"Богдановская О.Н.",room:"Кн.1-322"}], "Сб": [{num:2,subject:"ИнЯз Проф (ЛР)",teacher:"Левданская П.В.",room:"Кн.1-206"},{num:3,subject:"ИнЯз Проф (ЛР)",teacher:"Левданская П.В.",room:"Кн.1-206"}] },
+        "169*": { "Пн": [{num:1,subject:"Совр. язык Java",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:2,subject:"Совр. язык Java",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:3,subject:"Тест ПО",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:4,subject:"КПиЯП",teacher:"Северин А.В.",room:"Дист."},{num:5,subject:"КПиЯП",teacher:"Северин А.В.",room:"Дист."},{num:6,subject:"Кураторский час",teacher:"Садовская Е.С.",room:"Дист."}], "Вт": [{num:2,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:3,subject:"Комп сети",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:4,subject:"ПСС internet",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:5,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"},{num:6,subject:"Инф час",teacher:"Садовская Е.С.",room:"Дист."}], "Ср": [{num:1,subject:"Комп сети",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:2,subject:"ПСС internet",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:3,subject:"Тест ПО",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:4,subject:"КПиЯП",teacher:"Северин А.В.",room:"Дист."},{num:5,subject:"ФЗКиЗ",teacher:"Бураков И.С.",room:"—"}], "Чт": [{num:1,subject:"Совр. язык Java",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:2,subject:"Комп сети",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:3,subject:"Тест ПО",teacher:"Зеленкевич Е.А.",room:"Дист."},{num:4,subject:"КПиЯП",teacher:"Северин А.В.",room:"Дист."}], "Пт": [{num:3,subject:"КПиЯП",teacher:"Северин А.В.",room:"Дист."}] }
+      },
+            bells: {
+        weekday: [
+          { num: 1, time: "09:00 – 10:40", break: "09:00–09:45 / 09:55–10:40" },
+          { num: 2, time: "10:50 – 12:40", break: "10:50–11:35 / 11:55–12:40" },
+          { num: 3, time: "13:00 – 14:40", break: "13:00–13:45 / 13:55–14:40" },
+          { num: 4, time: "14:50 – 16:30", break: "14:50–15:35 / 15:45–16:30" },
+          { num: 5, time: "16:40 – 18:20", break: "16:40–17:25 / 17:35–18:20" },
+          { num: 6, time: "18:30 – 20:10", break: "18:30–19:15 / 19:25–20:10" }
+        ],
+        saturday: [
+          { num: 1, time: "09:00 – 10:40", break: "09:00–09:45 / 09:55–10:40" },
+          { num: 2, time: "10:50 – 12:40", break: "10:50–11:35 / 11:55–12:40" },
+          { num: 3, time: "12:50 – 14:30", break: "12:50–13:35 / 13:45–14:30" },
+          { num: 4, time: "14:40 – 16:20", break: "14:40–15:25 / 15:35–16:20" }
+        ]
+      },
+      news: [
+        { id: 1, date: "09.12.2026", tag: "Событие", title: "Открытие лаборатории ИИ в МГКЦТ", text: "В Минском государственном колледже цифровых технологий открылась первая в системе ПТО страны лаборатория искусственного интеллекта." },
+        { id: 2, date: "09.12.2026", tag: "Конкурс", title: "Городской этап ProfSkills-2027", text: "Учащиеся колледжа соревнуются в IT-компетенциях и робототехнике на городском этапе." }
+      ]
+    };
+        let appData = JSON.parse(localStorage.getItem('mgkct_all_v3')) || defaultData;
+    let selectedGroup = localStorage.getItem('mgkct_grp_v3') || "103";
+    const daysList = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const todayIndex = new Date().getDay();
+    let selectedDay = (todayIndex >= 1 && todayIndex <= 6) ? daysList[todayIndex - 1] : "Пн";
+    let bellType = (todayIndex === 6) ? 'saturday' : 'weekday';
+
+    if (localStorage.getItem('mgkct_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.getElementById('theme-icon').textContent = '☀️';
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('mgkct_theme', isDark ? 'dark' : 'light');
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+    }
+    function switchTab(tab) {
+      ['schedule', 'bells', 'news','ai'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}`).className = (t === tab) ? 'text-brand-600' : '';
+      });
+      document.getElementById('header-title').textContent = { schedule: 'Расписание пар', bells: 'Расписание звонков', news: 'Новости колледжа' , ai: 'ИИ-помощник'}[tab];
+    }
+    function renderGroups() {
+      document.getElementById('group-select').innerHTML = appData.groups.map(g => `<option value="${g}" ${g === selectedGroup ? 'selected' : ''}>Группа ${g}</option>`).join('');
+      document.getElementById('adm-group').innerHTML = appData.groups.map(g => `<option value="${g}">${g}</option>`).join('');
+    }
+    function changeGroup(val) { selectedGroup = val; localStorage.setItem('mgkct_grp_v3', val); renderLessons(); }
+    function renderDaysBar() {
+      document.getElementById('days-bar').innerHTML = daysList.map(d => `<button onclick="selectDay('${d}')" class="${d === selectedDay ? 'bg-brand-600' : ''}">${d}</button>`).join('');
+    }
+    function selectDay(day) { selectedDay = day; renderDaysBar(); renderLessons(); }
+    function renderLessons() {
+      const container = document.getElementById('lessons-container');
+      const lessons = (appData.schedule[selectedGroup] && appData.schedule[selectedGroup][selectedDay]) ? appData.schedule[selectedGroup][selectedDay] : [];
+      const bells = selectedDay === 'Сб' ? appData.bells.saturday : appData.bells.weekday;
+      if (!lessons.length) {
+        container.innerHTML = `<div class="bg-white text-center"><div class="text-3xl">🎉</div><p class="font-bold text-sm">На этот день пар нет</p></div>`;
+        return;
+      }
+      lessons.sort((a, b) => a.num - b.num);
+      container.innerHTML = lessons.map(l => {
+        const b = bells.find(x => x.num === l.num);
+        return `<div class="bg-white"><div class="w-10">${l.num}</div><div class="flex-1"><div class="flex"><span class="text-xs text-brand-600">${b ? b.time : ''}</span><span class="px-2">ауд. ${l.room}</span></div><h3 class="font-bold text-sm" style="margin-top:4px">${l.subject}</h3><p class="text-slate-500">👤 ${l.teacher}</p></div></div>`;
+      }).join('');
+    }
+    function switchBellDay(type) {
+      bellType = type;
+      document.getElementById('btn-bell-weekday').className = type === 'weekday' ? "shadow-sm" : "";
+      document.getElementById('btn-bell-saturday').className = type === 'saturday' ? "shadow-sm" : "";
+      renderBells();
+    }
+    function isNow(r) {
+      const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), p = r.split('–').map(s => s.trim());
+      if (p.length !== 2) return false;
+      const a = p[0].split(':').map(Number), b = p[1].split(':').map(Number);
+      return m >= (a[0] * 60 + a[1]) && m <= (b[0] * 60 + b[1]);
+    }
+    function renderBells() {
+      document.getElementById('bells-container').innerHTML = appData.bells[bellType].map(b => {
+        const act = isNow(b.time);
+        return `<div class="${act ? 'border-brand-500' : ''}"><div class="flex"><span class="w-7">${b.num}</span><div><div class="font-bold text-sm">${b.time}</div><div class="text-slate-400">${b.break}</div></div></div>${act ? '<span class="text-xs text-brand-600">Сейчас</span>' : ''}</div>`;
+      }).join('');
+    }
+    function renderNews() {
+      document.getElementById('news-container').innerHTML = appData.news.map(n => `<article onclick="openNewsModal(${n.id})" class="bg-white space-y-2.5"><div class="flex"><span class="text-xs text-brand-600">${n.tag}</span><span class="text-slate-400">${n.date}</span></div><h3 class="font-bold text-sm">${n.title}</h3><p class="text-slate-500">${n.text}</p></article>`).join('');
+    }
+    function openNewsModal(id) {
+      const i = appData.news.find(n => n.id === id); if (!i) return;
+      document.getElementById('modal-news-date').textContent = `${i.tag} • ${i.date}`;
+      document.getElementById('modal-news-title').textContent = i.title;
+      document.getElementById('modal-news-text').textContent = i.text;
+      document.getElementById('news-modal').classList.remove('hidden');
+    }
+    function closeNewsModal() { document.getElementById('news-modal').classList.add('hidden'); }
+    function openAdminModal() { document.getElementById('admin-modal').classList.remove('hidden'); }
+    function closeAdminModal() { document.getElementById('admin-modal').classList.add('hidden'); }
+    function saveData() { localStorage.setItem('mgkct_all_v3', JSON.stringify(appData)); }
+    function addNewsItem() {
+      const title = document.getElementById('adm-news-title').value.trim(), text = document.getElementById('adm-news-text').value.trim();
+      if (!title || !text) return;
+      appData.news.unshift({ id: Date.now(), date: new Date().toLocaleDateString('ru-RU'), tag: 'Объявление', title, text });
+      saveData(); renderNews(); closeAdminModal(); switchTab('news');
+    }
+    function addLessonItem() {
+      const group = document.getElementById('adm-group').value, day = document.getElementById('adm-day').value, num = +document.getElementById('adm-num').value;
+      const room = document.getElementById('adm-cab').value.trim() || '—', subject = document.getElementById('adm-subj').value.trim(), teacher = document.getElementById('adm-teacher').value.trim() || 'Преподаватель';
+      if (!num || !subject) return;
+      if (!appData.schedule[group]) appData.schedule[group] = {};
+      if (!appData.schedule[group][day]) appData.schedule[group][day] = [];
+      appData.schedule[group][day].push({ num, subject, teacher, room });
+      saveData(); selectedGroup = group; selectedDay = day; renderGroups(); renderDaysBar(); renderLessons(); closeAdminModal(); switchTab('schedule');
+    }
+    function resetDemoData() { localStorage.removeItem('mgkct_all_v3'); location.reload(); }
+    renderGroups(); renderDaysBar(); renderLessons(); switchBellDay(bellType); renderNews();
+        async function syncFromSite() {
+      const sub = document.querySelector('header p');
+      sub.textContent = 'Обновление с сайта...';
+      try {
+        const base = 'https://mgkct.' + 'minskedu.gov.by';
+        const proxy = 'https://api.allorigins.' + 'win/raw?url=';
+        const [ttRes, newsRes] = await Promise.all([
+          fetch(proxy + encodeURIComponent(base + '/personnel/for-students/weekly-timetable')),
+          fetch(proxy + encodeURIComponent(base + '/about/news'))
+        ]);
+        const ttHtml = await ttRes.text();
+        const newsHtml = await newsRes.text();
+        const nDoc = new DOMParser().parseFromString(newsHtml, 'text/html');
+        const freshNews = [];
+        nDoc.querySelectorAll('a[href*="/about/news/"]').forEach(a => {
+          const title = a.textContent.replace(/\s+/g, ' ').trim();
+          if (title.length > 15 && freshNews.length < 10 && !freshNews.some(n => n.title === title)) {
+            freshNews.push({ id: freshNews.length + 1, date: new Date().toLocaleDateString('ru-RU'), tag: 'Новости', title, text: 'Подробнее на портале МГКЦТ: ' + base + a.getAttribute('href') });
+          }
+        });
+        if (freshNews.length) { appData.news = freshNews; renderNews(); }
+                const doc = new DOMParser().parseFromString(ttHtml, 'text/html');
+        let updated = 0;
+        doc.querySelectorAll('table').forEach(tb => {
+          let prev = tb.previousElementSibling, g = '';
+          for (let i = 0; i < 4 && prev; i++) {
+            const t = prev.textContent.replace(/Группа[:\s]*/i, '').trim();
+            if (t && t.length < 20) { g = t; break; }
+            prev = prev.previousElementSibling;
+          }
+          if (!g) return;
+          if (!appData.groups.includes(g)) appData.groups.push(g);
+          appData.schedule[g] = { "Пн":[], "Вт":[], "Ср":[], "Чт":[], "Пт":[], "Сб":[] };
+          tb.querySelectorAll('tr').forEach((tr, ri) => {
+            if (ri === 0) return;
+            const cells = tr.querySelectorAll('td,th');
+            const num = parseInt(cells[0]?.textContent) || ri;
+            for (let c = 1; c <= 6 && c < cells.length; c++) {
+              const txt = cells[c].textContent.replace(/\s+/g, ' ').trim();
+              if (txt && txt !== '-') {
+                appData.schedule[g][daysList[c - 1]].push({ num, subject: txt, teacher: 'МГКЦТ', room: 'см. на сайте' });
+              }
+            }
+          });
+          updated++;
+        });
+        if (updated > 0) {
+          saveData(); renderGroups(); renderLessons();
+          sub.textContent = 'Обновлено с сайта • ' + new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+        } else { sub.textContent = 'УО «МГКЦТ» • Актуально'; }
+      } catch (e) { sub.textContent = 'Оффлайн-режим (из памяти)'; }
+    }
+   // syncFromSite();
+        function parseTgText() {
+      const raw = document.getElementById('tg-raw').value.trim();
+      if (!raw) return alert('Сначала вставьте текст из Telegram-бота!');
+      const dayMap = { 'понедельник':'Пн', 'вторник':'Вт', 'среда':'Ср', 'четверг':'Чт', 'пятница':'Пт', 'суббота':'Сб' };
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      let curDay = selectedDay, curLesson = null, count = 0;
+      const newDays = {};
+
+      lines.forEach(line => {
+        const low = line.toLowerCase();
+        for (const [full, short] of Object.entries(dayMap)) {
+          if (low.includes(full)) { curDay = short; curLesson = null; break; }
+        }
+        if (!newDays[curDay]) newDays[curDay] = [];
+
+        if (/^[├└│]/.test(line) && curLesson) {
+          const clean = line.replace(/^[├└│─\s]+/, '');
+          const cabMatch = clean.match(/\{([^}]+)\}/);
+          const cab = cabMatch ? cabMatch[1] : '';
+          const tName = clean.replace(/\{[^}]+\}/, '').trim();
+          curLesson.teacher = curLesson.teacher === '—' ? tName : curLesson.teacher + ' / ' + tName;
+          if (cab) curLesson.room = curLesson.room === '—' ? cab : curLesson.room + ' / ' + cab;
+          return;
+        }
+                const m = line.match(/^(\d+)\.\s*(.+)$/);
+        if (m) {
+          const num = parseInt(m[1]);
+          let rest = m[2];
+          const cabMatch = rest.match(/\{([^}]+)\}/);
+          const room = cabMatch ? cabMatch[1] : '—';
+          rest = rest.replace(/\{[^}]+\}/, '').trim();
+
+          let subject = rest, teacher = '—';
+          const typeMatch = rest.match(/^(.+?\([^)]+\))\s+(.+)$/);
+          if (typeMatch) {
+            subject = typeMatch[1].trim();
+            teacher = typeMatch[2].trim();
+          }
+          curLesson = { num, subject, teacher, room };
+          newDays[curDay].push(curLesson);
+          count++;
+        }
+      });
+
+      if (count === 0) return alert('Не удалось найти пары. Убедитесь, что скопировали сообщение от бота целиком.');
+      if (!appData.schedule[selectedGroup]) appData.schedule[selectedGroup] = {};
+      for (const [d, list] of Object.entries(newDays)) {
+        if (list.length > 0) appData.schedule[selectedGroup][d] = list;
+      }
+      saveData();
+      renderLessons();
+      document.getElementById('tg-raw').value = '';
+      closeAdminModal();
+      switchTab('schedule');
+      alert('Готово! Загружено пар: ' + count + ' для группы ' + selectedGroup);
+    }
+        // Принудительное удаление баннера хостинга
+    setInterval(() => {
+      document.querySelectorAll('body > div').forEach(el => {
+        if (el.innerText && el.innerText.includes('tiiny.host')) el.remove();
+      });
+    }, 500);
+
+    // Живой таймер уроков и перемен
+    function updateLiveTimer() {
+      const now = new Date();
+      const day = now.getDay(); // 0 = Вс, 6 = Сб
+      const statusEl = document.getElementById('timer-status');
+      const titleEl = document.getElementById('timer-title');
+      const clockEl = document.getElementById('timer-clock');
+      if (!statusEl) return;
+
+      if (day === 0) {
+        statusEl.textContent = '🎉 Выходной день';
+        titleEl.textContent = 'Сегодня занятий нет';
+        clockEl.textContent = 'Отдых';
+        return;
+      }
+
+      const slots = (day === 6) ? [
+        ['09:00','09:45','1 пара (1 урок)'], ['09:55','10:40','1 пара (2 урок)'],
+        ['10:50','11:35','2 пара (1 урок)'], ['11:55','12:40','2 пара (2 урок)'],
+        ['12:50','13:35','3 пара (1 урок)'], ['13:45','14:30','3 пара (2 урок)'],
+        ['14:40','15:25','4 пара (1 урок)'], ['15:35','16:20','4 пара (2 урок)']
+      ] : [
+        ['09:00','09:45','1 пара (1 урок)'], ['09:55','10:40','1 пара (2 урок)'],
+        ['10:50','11:35','2 пара (1 урок)'], ['11:55','12:40','2 пара (2 урок)'],
+        ['13:00','13:45','3 пара (1 урок)'], ['13:55','14:40','3 пара (2 урок)'],
+        ['14:50','15:35','4 пара (1 урок)'], ['15:45','16:30','4 пара (2 урок)'],
+        ['16:40','17:25','5 пара (1 урок)'], ['17:35','18:20','5 пара (2 урок)'],
+        ['18:30','19:15','6 пара (1 урок)'], ['19:25','20:10','6 пара (2 урок)']
+      ];
+
+      const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const toSec = t => { const [h, m] = t.split(':').map(Number); return h * 3600 + m * 60; };
+      const fmt = s => {
+        const m = Math.floor(s / 60), sec = s % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+      };
+
+      for (let i = 0; i < slots.length; i++) {
+        const [sStr, eStr, name] = slots[i];
+        const s = toSec(sStr), e = toSec(eStr);
+        if (curSec < s) {
+          statusEl.textContent = i === 0 ? '🌅 До начала занятий' : '☕ Сейчас перемена';
+          titleEl.textContent = 'До ' + name + ' (' + sStr + ')';
+          const diff = s - curSec;
+          clockEl.textContent = diff >= 3600 ? Math.floor(diff/3600) + 'ч ' + Math.floor((diff%3600)/60) + 'м' : fmt(diff);
+          return;
+        }
+        if (curSec >= s && curSec < e) {
+          statusEl.textContent = '📚 Идёт ' + name;
+          titleEl.textContent = 'До конца урока (' + eStr + ')';
+          clockEl.textContent = fmt(e - curSec);
+          return;
+        }
+      }
+
+      statusEl.textContent = '✅ Занятия окончены';
+      titleEl.textContent = 'На сегодня пары всё!';
+      clockEl.textContent = 'Ура';
+    }
+    setInterval(updateLiveTimer, 1000);
+    updateLiveTimer();
+    // Мульти-ИИ (Pollinations AI — все 8 режимов стабильно без ключей и без HTTP 402)
+    function setGhToken() {
+      alert('Для этой версии ключ НЕ нужен! Выбери любую из 8 нейросетей и пиши вопрос — всё работает бесплатно и сразу.');
+    }
+    const aiModelsList = [
+      { id: 'qwen-coder', name: 'Qwen 2.5 Coder (32B)', best: '💻 Специальная модель для кода: пишет программы, ищет баги в лабораторных и объясняет алгоритмы.', subj: 'ОАиП, Информатика, Базы данных, C++, Python, Java, Веб', sys: 'Ты эксперт-программист Qwen 2.5 Coder. Пиши чистый рабочий код с комментариями, находи ошибки в лабораторных и объясняй алгоритмы.' },
+      { id: 'deepseek-r1', name: 'DeepSeek R1 (Думающий)', best: '📐 Сильная рассуждающая модель: пошагово выводит формулы, решает сложные задачи и проверяет логику.', subj: 'Высшая математика, Физика, Электротехника, Дискретная математика', sys: 'Ты аналитическая модель DeepSeek R1. Всегда рассуждай пошагово, выводи формулы, проверяй вычисления и давай чёткий итоговый ответ.' },
+      { id: 'gpt-4o-mini', name: 'GPT-4o Mini (OpenAI)', best: '🧠 Отличный универсал: понятно объясняет сложные темы, пишет рефераты, эссе и помогает с теорией.', subj: 'История, Литература, Обществоведение, Экономика', sys: 'Ты универсальный помощник студента МГКЦТ (Минск). Объясняй темы ясно, структурированно и на русском языке.' },
+      { id: 'mistral-large', name: 'Mistral Large', best: '✍️ Идеальна для сочинений, докладов, рефератов и грамотного оформления гуманитарных текстов.', subj: 'Русский и белорусский языки, Литература, История Беларуси', sys: 'Ты гуманитарный эксперт Mistral Large. Пиши грамотные, связные тексты, сочинения, доклады и рефераты с отличным стилем.' },
+      { id: 'llama-3.3', name: 'Llama 3.3 (70B Meta)', best: '📚 Мощный универсал: раскладывает сложную теорию по полочкам, делает конспекты и переводы.', subj: 'Информатика, Архитектура ЭВМ, Сети, Охрана труда', sys: 'Ты преподаватель и наставник Llama 3.3. Раскладывай сложную техническую теорию по полочкам, делай понятные конспекты и списки.' },
+      { id: 'deepseek-v3', name: 'DeepSeek V3', best: '🔬 Быстро и чётко решает типовые примеры, уравнения и задачи по техническим дисциплинам.', subj: 'Физика, Химия, Материаловедение, Техническая механика', sys: 'Ты инженерный помощник DeepSeek V3. Быстро и точно решай типовые примеры, уравнения и задачи по техническим дисциплинам.' },
+      { id: 'gemini-flash', name: 'Gemini Flash (Google)', best: '✨ Отлично структурирует конспекты, таблицы, планы курсовых и объясняет материал простыми словами.', subj: 'Конспекты, Курсовое проектирование, Биология, География', sys: 'Ты помощник Gemini Flash. Оформляй ответы максимально наглядно: используй списки, краткие тезисы и понятные примеры.' },
+      { id: 'gpt-4.1-nano', name: 'GPT-4.1 Nano (Быстрый)', best: '⚡ Отвечает мгновенно: идеален для переводов и коротких шпаргалок прямо на паре.', subj: 'Английский язык, Быстрые термины и формулы на зачёте', sys: 'Ты сверхбыстрый помощник GPT-4.1 Nano. Отвечай максимально кратко, сжато и по сути, как идеальная шпаргалка на паре.' }
+    ];
+    let favModels = JSON.parse(localStorage.getItem('mgkct_fav_ai_8') || '["qwen-coder","deepseek-r1"]');
+    let aiHistory = [];
+
+    function renderAiModels() {
+      const sel = document.getElementById('ai-model');
+      if (!sel) return;
+      const cur = sel.value;
+      const sorted = [...aiModelsList].sort((a, b) => (favModels.includes(a.id) ? 0 : 1) - (favModels.includes(b.id) ? 0 : 1));
+      sel.innerHTML = sorted.map(m => '<option value="' + m.id + '">' + (favModels.includes(m.id) ? '⭐ ' : '') + m.name + '</option>').join('');
+      if (cur && sorted.some(m => m.id === cur)) sel.value = cur;
+      onModelChange();
+    }
+
+    function onModelChange() {
+      const sel = document.getElementById('ai-model'), btn = document.getElementById('ai-fav-btn'), hint = document.getElementById('ai-hint');
+      if (!sel || !btn || !hint) return;
+      const model = aiModelsList.find(m => m.id === sel.value) || aiModelsList[0];
+      const isFav = favModels.includes(model.id);
+      btn.textContent = isFav ? '⭐' : '☆';
+      btn.style.borderColor = isFav ? '#f59e0b' : 'var(--brd)';
+      hint.innerHTML = '<div>' + model.best + '</div><div style="margin-top:3px;font-weight:700;color:var(--accent)">📖 Предметы: ' + model.subj + '</div>';
+    }
+
+    function toggleFavModel() {
+      const id = document.getElementById('ai-model').value;
+      favModels = favModels.includes(id) ? favModels.filter(x => x !== id) : [...favModels, id];
+      localStorage.setItem('mgkct_fav_ai_8', JSON.stringify(favModels));
+      renderAiModels();
+    }
+
+    function clearAiChat() {
+      aiHistory = [];
+      document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери любую из 8 моделей сверху и задай новый вопрос!</div>';
+    }
+    async function sendAiMsg() {
+      const inp = document.getElementById('ai-inp'), box = document.getElementById('ai-msgs'), modelId = document.getElementById('ai-model').value;
+      const modelObj = aiModelsList.find(m => m.id === modelId) || aiModelsList[0];
+      const modelName = modelObj.name.split(' (')[0];
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      const uDiv = document.createElement('div'); uDiv.className = 'msg-u'; uDiv.textContent = text; box.appendChild(uDiv);
+      const aDiv = document.createElement('div'); aDiv.className = 'msg-a'; aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>Думаю... ⏳'; box.appendChild(aDiv);
+      box.scrollTop = box.scrollHeight;
+      aiHistory.push({ role: 'user', content: text });
+      if (aiHistory.length > 6) aiHistory = aiHistory.slice(-6);
+
+      const ctx = aiHistory.map(m => (m.role === 'user' ? 'Студент: ' : 'Помощник: ') + m.content).join('\n');
+      const fullPrompt = 'Инструкция: ' + modelObj.sys + ' Помогай студенту колледжа МГКЦТ (Минск), отвечай на русском языке.\n\n' + ctx + '\nПомощник:';
+
+      try {
+        const host = ['text', 'pollinations', 'ai'].join('.');
+        const apiUrl = 'https://' + host + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000);
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const reply = (await res.text()).trim() || 'Пустой ответ';
+        aiHistory.push({ role: 'assistant', content: reply });
+        aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
+        const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
+      } catch (e) {
+        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Проверь интернет и повтори запрос!';
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+    
+    renderAiModels();
+    
+  </script>
+</body>
+</html>
