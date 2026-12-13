@@ -539,7 +539,7 @@
       aiHistory = [];
       document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери любую из 8 моделей сверху и задай новый вопрос!</div>';
     }
-    async function sendAiMsg() {
+        async function sendAiMsg() {
       const inp = document.getElementById('ai-inp'), box = document.getElementById('ai-msgs'), modelId = document.getElementById('ai-model').value;
       const modelObj = aiModelsList.find(m => m.id === modelId) || aiModelsList[0];
       const modelName = modelObj.name.split(' (')[0];
@@ -549,11 +549,10 @@
       const uDiv = document.createElement('div'); uDiv.className = 'msg-u'; uDiv.textContent = text; box.appendChild(uDiv);
       const aDiv = document.createElement('div'); aDiv.className = 'msg-a'; aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>Думаю... ⏳'; box.appendChild(aDiv);
       box.scrollTop = box.scrollHeight;
-      aiHistory.push({ role: 'user', content: text });
-      if (aiHistory.length > 6) aiHistory = aiHistory.slice(-6);
 
-      const ctx = aiHistory.map(m => (m.role === 'user' ? 'Студент: ' : 'Помощник: ') + m.content).join('\n');
-      const fullPrompt = 'Инструкция: ' + modelObj.sys + ' Помогай студенту колледжа МГКЦТ (Минск), отвечай на русском языке.\n\n' + ctx + '\nПомощник:';
+      const prev = aiHistory.length ? ('Контекст: ' + aiHistory[aiHistory.length - 1].slice(0, 120) + '. ') : '';
+      const cleanText = text.replace(/[\r\n]+/g, ' ').slice(0, 400);
+      const fullPrompt = modelObj.sys + ' Отвечай студенту МГКЦТ на русском. ' + prev + 'Вопрос: ' + cleanText;
 
       try {
         const host = ['text', 'pollinations', 'ai'].join('.');
@@ -561,14 +560,16 @@
         const res = await fetch(apiUrl);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const reply = (await res.text()).trim() || 'Пустой ответ';
-        aiHistory.push({ role: 'assistant', content: reply });
+        aiHistory.push(text + ' -> ' + reply);
+        if (aiHistory.length > 3) aiHistory = aiHistory.slice(-3);
         aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
         const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
       } catch (e) {
-        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Проверь интернет и повтори запрос!';
+        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Повтори запрос!';
       }
       box.scrollTop = box.scrollHeight;
-    }
+      }
+      
     
     renderAiModels();
     
