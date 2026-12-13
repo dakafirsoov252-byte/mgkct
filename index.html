@@ -74,7 +74,23 @@
     #ai-form { padding: 8px; border-top: 1px solid var(--brd); display: flex; gap: 6px; background: var(--card); }
     #ai-inp { flex: 1; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--brd); background: var(--bg); color: var(--text); font-size: 14px; outline: none; }
     #ai-send { padding: 0 16px; border-radius: 14px; border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
-    
+        /* Эффекты погоды и панель настроек */
+    #weather-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+    .sun-glow { position: fixed; top: -90px; right: -90px; width: 280px; height: 280px; background: radial-gradient(circle, rgba(250,204,21,0.38) 0%, rgba(251,146,60,0.12) 45%, transparent 72%); pointer-events: none; z-index: 998; display: none; animation: sunPulse 4s infinite alternate ease-in-out; }
+    @keyframes sunPulse { from { transform: scale(0.95); opacity: 0.75; } to { transform: scale(1.12); opacity: 1; } }
+    .drawer-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 60; justify-content: flex-end; }
+    .drawer-bg.open { display: flex; }
+    .drawer-panel { width: 85%; max-width: 330px; background: var(--card); border-left: 1px solid var(--brd); height: 100%; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; animation: slideIn 0.22s ease-out; }
+    @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    .w-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-top: 6px; }
+    .w-btn { background: var(--bg); border: 1px solid var(--brd); color: var(--txt); padding: 8px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+    .w-btn.active { border-color: var(--accent); background: var(--badge-bg); color: var(--accent); }
+    .c-row { display: flex; gap: 10px; margin-top: 6px; }
+    .c-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+    .c-dot.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+    .nav-sort-item { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid var(--brd); padding: 8px 10px; border-radius: 10px; margin-top: 6px; font-size: 13px; font-weight: 600; }
+    .sort-arrows button { background: var(--card); border: 1px solid var(--brd); color: var(--txt); width: 28px; height: 28px; border-radius: 7px; cursor: pointer; margin-left: 4px; }
+              
   </style>
     
     
@@ -83,7 +99,9 @@
 <body>
   <header>
     <div class="flex"><div class="w-9">МГКЦТ</div><div><h1 id="header-title">Расписание пар</h1><p>УО «МГКЦТ» • Минск</p></div></div>
-    <div class="flex"><button onclick="toggleTheme()"><span id="theme-icon">🌙</span></button><button onclick="openAdminModal()">⚙️</button></div>
+    <div class="flex"><button onclick="toggleTheme()"><span id="theme-icon">🌙</span></button><button onclick="openAdminModal()">⚙️</button><button onclick="openSettings()">🎨</button>
+    </div>
+    
   </header>
   <main>
     <section id="tab-schedule" class="space-y-4">      <div id="live-timer">
@@ -156,6 +174,46 @@
     <button onclick="addLessonItem()">+ Добавить пару</button>
     <button onclick="resetDemoData()" style="background:#e11d48">Сбросить все изменения</button>
   </div></div>
+    <canvas id="weather-canvas"></canvas>
+  <div class="sun-glow" id="sun-glow"></div>
+
+  <div class="drawer-bg" id="settings-modal" onclick="if(event.target===this)closeSettings()">
+    <div class="drawer-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800;font-size:16px">🎨 Внешний вид</div>
+        <button class="btn-sec" style="padding:5px 10px" onclick="closeSettings()">✕</button>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:var(--mut);font-weight:700">ПОГОДА НА ЭКРАНЕ</div>
+        <div class="w-grid" id="weather-btns">
+          <button class="w-btn" data-w="none" onclick="setWeather('none')">🚫 Выкл</button>
+          <button class="w-btn" data-w="snow" onclick="setWeather('snow')">❄️ Снег</button>
+          <button class="w-btn" data-w="rain" onclick="setWeather('rain')">🌧️ Дождь</button>
+          <button class="w-btn" data-w="leaves" onclick="setWeather('leaves')">🍂 Листья</button>
+          <button class="w-btn" data-w="sun" onclick="setWeather('sun')">☀️ Солнце</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:var(--mut);font-weight:700">ЦВЕТ ИНТЕРФЕЙСА</div>
+        <div class="c-row" id="accent-btns">
+          <div class="c-dot" data-c="#3b82f6" style="background:#3b82f6" onclick="setAccent('#3b82f6')"></div>
+          <div class="c-dot" data-c="#10b981" style="background:#10b981" onclick="setAccent('#10b981')"></div>
+          <div class="c-dot" data-c="#8b5cf6" style="background:#8b5cf6" onclick="setAccent('#8b5cf6')"></div>
+          <div class="c-dot" data-c="#f97316" style="background:#f97316" onclick="setAccent('#f97316')"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:var(--mut);font-weight:700">ПОРЯДОК НИЖНИХ КНОПОК</div>
+        <div id="nav-order-list"></div>
+      </div>
+
+      <button class="btn-sec" style="margin-top:auto;width:100%" onclick="resetUiSettings()">Сбросить вид по умолчанию</button>
+    </div>
+  </div>
+  
     <script>
         
         
@@ -604,7 +662,128 @@
                }
       
     renderAiModels();
-    
+        // --- НАСТРОЙКИ ВНЕШНЕГО ВИДА, ПОГОДА И СОРТИРОВКА КНОПОК ---
+    function openSettings() { document.getElementById('settings-modal').classList.add('open'); }
+    function closeSettings() { document.getElementById('settings-modal').classList.remove('open'); }
+
+    const defaultNav = [
+      { id: 'schedule', ico: '📅', label: 'Пары', title: 'Расписание пар' },
+      { id: 'bells',    ico: '🔔', label: 'Звонки', title: 'Расписание звонков' },
+      { id: 'news',     ico: '📰', label: 'Новости', title: 'Новости колледжа' },
+      { id: 'ai',       ico: '🤖', label: 'ИИ-чат', title: 'ИИ-помощник' }
+    ];
+    let navOrder = JSON.parse(localStorage.getItem('mgkct_nav_order') || 'null') || defaultNav;
+    let curWeather = localStorage.getItem('mgkct_weather') || 'none';
+    let curAccent = localStorage.getItem('mgkct_accent') || '#3b82f6';
+    let weatherAnimId = null;
+
+    function applyNavOrder() {
+      const nav = document.querySelector('nav');
+      if (nav) {
+        const activeBtn = nav.querySelector('.text-brand-600, .active');
+        const activeId = activeBtn ? (activeBtn.getAttribute('onclick')?.match(/'([^']+)'/)?.[1] || navOrder[0].id) : navOrder[0].id;
+        nav.innerHTML = navOrder.map(item =>
+          '<button class="nav-btn ' + (item.id === activeId ? 'text-brand-600 active' : '') + '" onclick="switchTab(\'' + item.id + '\', this)">' +
+          '<span>' + item.ico + '</span><span>' + item.label + '</span></button>'
+        ).join('');
+      }
+      const list = document.getElementById('nav-order-list');
+      if (list) {
+        list.innerHTML = navOrder.map((item, idx) =>
+          '<div class="nav-sort-item"><span>' + item.ico + ' ' + item.label + '</span>' +
+          '<div class="sort-arrows">' +
+            (idx > 0 ? '<button onclick="moveNav(' + idx + ',-1)">⬅️</button>' : '') +
+            (idx < navOrder.length - 1 ? '<button onclick="moveNav(' + idx + ',1)">➡️</button>' : '') +
+          '</div></div>'
+        ).join('');
+      }
+    }
+
+    function moveNav(idx, dir) {
+      const tmp = navOrder[idx];
+      navOrder[idx] = navOrder[idx + dir];
+      navOrder[idx + dir] = tmp;
+      localStorage.setItem('mgkct_nav_order', JSON.stringify(navOrder));
+      applyNavOrder();
+    }
+
+    function setAccent(hex) {
+      curAccent = hex;
+      localStorage.setItem('mgkct_accent', hex);
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-h', hex);
+      document.querySelectorAll('.c-dot').forEach(d => d.classList.toggle('active', d.dataset.c === hex));
+    }
+
+    function setWeather(type) {
+      curWeather = type;
+      localStorage.setItem('mgkct_weather', type);
+      document.querySelectorAll('.w-btn').forEach(b => b.classList.toggle('active', b.dataset.w === type));
+      document.getElementById('sun-glow').style.display = type === 'sun' ? 'block' : 'none';
+      if (weatherAnimId) cancelAnimationFrame(weatherAnimId);
+
+      const canvas = document.getElementById('weather-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (type === 'none' || type === 'sun') return;
+
+      const count = type === 'rain' ? 75 : (type === 'snow' ? 50 : 24);
+      const particles = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: type === 'snow' ? (Math.random() * 3 + 1.5) : (Math.random() * 6 + 6),
+        vy: type === 'rain' ? (Math.random() * 8 + 10) : (Math.random() * 1.6 + 0.8),
+        vx: type === 'rain' ? -1.5 : (Math.random() * 1.4 - 0.7),
+        emoji: Math.random() > 0.5 ? '🍂' : '🍁'
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of particles) {
+          if (type === 'snow') {
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (type === 'rain') {
+            ctx.strokeStyle = 'rgba(147,197,253,0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x + p.vx * 2, p.y + 14);
+            ctx.stroke();
+          } else if (type === 'leaves') {
+            ctx.font = (p.r + 8) + 'px serif';
+            ctx.fillText(p.emoji, p.x, p.y);
+          }
+          p.x += p.vx + (type !== 'rain' ? Math.sin(p.y / 40) * 0.4 : 0);
+          p.y += p.vy;
+          if (p.y > canvas.height + 20) { p.y = -15; p.x = Math.random() * canvas.width; }
+          if (p.x > canvas.width + 20) p.x = -15;
+          if (p.x < -20) p.x = canvas.width + 15;
+        }
+        weatherAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function resetUiSettings() {
+      localStorage.removeItem('mgkct_nav_order');
+      localStorage.removeItem('mgkct_weather');
+      localStorage.removeItem('mgkct_accent');
+      navOrder = [...defaultNav];
+      applyNavOrder();
+      setAccent('#3b82f6');
+      setWeather('none');
+    }
+
+    window.addEventListener('resize', () => { if (curWeather !== 'none' && curWeather !== 'sun') setWeather(curWeather); });
+    applyNavOrder();
+    setAccent(curAccent);
+    setWeather(curWeather);
+      
   </script>
 </body>
 </html>
