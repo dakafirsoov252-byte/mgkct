@@ -539,7 +539,7 @@
       aiHistory = [];
       document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери любую из 8 моделей сверху и задай новый вопрос!</div>';
     }
-        async function sendAiMsg() {
+            async function sendAiMsg() {
       const inp = document.getElementById('ai-inp'), box = document.getElementById('ai-msgs'), modelId = document.getElementById('ai-model').value;
       const modelObj = aiModelsList.find(m => m.id === modelId) || aiModelsList[0];
       const modelName = modelObj.name.split(' (')[0];
@@ -550,25 +550,51 @@
       const aDiv = document.createElement('div'); aDiv.className = 'msg-a'; aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>Думаю... ⏳'; box.appendChild(aDiv);
       box.scrollTop = box.scrollHeight;
 
+      const sysText = modelObj.sys + ' Помогай студенту колледжа МГКЦТ (Минск), отвечай на русском языке.';
       const prev = aiHistory.length ? ('Контекст: ' + aiHistory[aiHistory.length - 1].slice(0, 120) + '. ') : '';
       const cleanText = text.replace(/[\r\n]+/g, ' ').slice(0, 400);
-      const fullPrompt = modelObj.sys + ' Отвечай студенту МГКЦТ на русском. ' + prev + 'Вопрос: ' + cleanText;
+      const fullPrompt = sysText + ' ' + prev + 'Вопрос: ' + cleanText;
 
+      let reply = '';
       try {
-        const host = ['text', 'pollinations', 'ai'].join('.');
-        const apiUrl = 'https://' + host + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000);
-        const res = await fetch(apiUrl);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const reply = (await res.text()).trim() || 'Пустой ответ';
-        aiHistory.push(text + ' -> ' + reply);
-        if (aiHistory.length > 3) aiHistory = aiHistory.slice(-3);
-        aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
-        const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
-      } catch (e) {
-        aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e.message + ')</div>Повтори запрос!';
+        const h1 = ['text', 'pollinations', 'ai'].join('.');
+        const r1 = await fetch('https://' + h1 + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000));
+        if (r1.ok) reply = (await r1.text()).trim();
+      } catch (e) {}
+
+      if (!reply) {
+        try {
+          const h2 = ['api', 'llm7', 'io'].join('.');
+          const r2 = await fetch('https://' + h2 + '/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [
+                { role: 'system', content: sysText },
+                ...(aiHistory.length ? [{ role: 'assistant', content: aiHistory[aiHistory.length - 1] }] : []),
+                { role: 'user', content: text }
+              ]
+            })
+          });
+          if (!r2.ok) throw new Error('HTTP ' + r2.status);
+          const d2 = await r2.json();
+          reply = d2?.choices?.[0]?.message?.content?.trim() || '';
+        } catch (e2) {
+          aDiv.innerHTML = '<div class="msg-meta">⚠️ Ошибка (' + e2.message + ')</div>Проверь интернет и повтори запрос!';
+          box.scrollTop = box.scrollHeight;
+          return;
+        }
       }
+
+      if (!reply) reply = 'Пустой ответ';
+      aiHistory.push(text + ' -> ' + reply);
+      if (aiHistory.length > 3) aiHistory = aiHistory.slice(-3);
+      aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
+      const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
       box.scrollTop = box.scrollHeight;
-      }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       }
+        
       
     
     renderAiModels();
