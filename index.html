@@ -677,15 +677,16 @@
     let curAccent = localStorage.getItem('mgkct_accent') || '#3b82f6';
     let weatherAnimId = null;
 
-    function applyNavOrder() {
+        function applyNavOrder() {
       const nav = document.querySelector('nav');
       if (nav) {
-        const activeBtn = nav.querySelector('.text-brand-600, .active');
-        const activeId = activeBtn ? (activeBtn.getAttribute('onclick')?.match(/'([^']+)'/)?.[1] || navOrder[0].id) : navOrder[0].id;
-        nav.innerHTML = navOrder.map(item =>
-          '<button class="nav-btn ' + (item.id === activeId ? 'text-brand-600 active' : '') + '" onclick="switchTab(\'' + item.id + '\', this)">' +
-          '<span>' + item.ico + '</span><span>' + item.label + '</span></button>'
-        ).join('');
+        const activeSec = document.querySelector('section:not(.hidden)');
+        const activeId = activeSec ? activeSec.id.replace('tab-', '') : navOrder[0].id;
+        nav.innerHTML = '<div style="display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:480px;margin:0 auto">' +
+          navOrder.map(item =>
+            '<button id="nav-' + item.id + '" onclick="switchTab(\'' + item.id + '\')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0;background:none;border:none;color:' + (item.id === activeId ? 'var(--accent)' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer">' +
+            '<span style="font-size:19px">' + item.ico + '</span><span>' + item.label + '</span></button>'
+          ).join('') + '</div>';
       }
       const list = document.getElementById('nav-order-list');
       if (list) {
@@ -697,7 +698,8 @@
           '</div></div>'
         ).join('');
       }
-    }
+        }
+      
 
     function moveNav(idx, dir) {
       const tmp = navOrder[idx];
