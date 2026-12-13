@@ -558,7 +558,7 @@
       const h2 = ['api', 'llm7', 'io'].join('.');
 
       let reply = '';
-      for (let step = 1; step <= 4; step++) {
+      for (let step = 1; step <= 2; step++) {
         try {
           const r1 = await fetch('https://' + h1 + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000));
           if (r1.ok) { reply = (await r1.text()).trim(); if (reply) break; }
@@ -584,8 +584,8 @@
           }
         } catch (e2) {}
 
-        if (step < 4) {
-          aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>⏳ Очередь бесплатного сервера, жду окно (' + step + '/3)...';
+        if (step < 2) {
+          aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>⏳ Очередь бесплатного сервера, жду окно (32 сек)...';
           await new Promise(r => setTimeout(r, 9000));
         }
       }
