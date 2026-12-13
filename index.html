@@ -567,7 +567,8 @@
           const h2 = ['api', 'llm7', 'io'].join('.');
           const r2 = await fetch('https://' + h2 + '/v1/chat/completions', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer unused' },
+            
             body: JSON.stringify({
               model: 'default',
               messages: [
