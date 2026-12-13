@@ -569,7 +569,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              model: 'gpt-4o-mini',
+              model: 'default',
               messages: [
                 { role: 'system', content: sysText },
                 ...(aiHistory.length ? [{ role: 'assistant', content: aiHistory[aiHistory.length - 1] }] : []),
