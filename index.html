@@ -142,7 +142,16 @@
               <div class="msg-meta">🤖 Мульти-ИИ МГКЦТ</div>Привет! Выбери нейросеть сверху — в синей выноске сразу подскажу, для каких предметов она подходит лучше всего.
             </div>
           </div>
+          <div id="ai-img-preview" style="display:none;align-items:center;gap:8px;padding:6px 10px;background:var(--bg);border:1px solid var(--brd);border-radius:10px;margin-bottom:6px;font-size:12px">
+  <img id="ai-img-thumb" src="" style="width:42px;height:42px;object-fit:cover;border-radius:6px">
+  <span style="flex:1;color:var(--mut)">Фото прикреплено</span>
+  <button onclick="clearAiImg()" style="background:none;border:none;color:#ef4444;font-weight:700;cursor:pointer">✕</button>
+          </div>
+          
           <div id="ai-form">
+            <input type="file" id="ai-file" accept="image/*" style="display:none" onchange="handleAiFile(this)">
+<button type="button" onclick="document.getElementById('ai-file').click()" style="background:var(--bg);border:1px solid var(--brd);color:var(--txt);padding:0 11px;border-radius:12px;font-size:18px;cursor:pointer">📎</button>
+            
             <input id="ai-inp" placeholder="Напиши вопрос или вставь задачу..." onkeydown="if(event.key==='Enter')sendAiMsg()">
             <button id="ai-send" onclick="sendAiMsg()">➤</button>
           </div>
@@ -597,70 +606,153 @@
       aiHistory = [];
       document.getElementById('ai-msgs').innerHTML = '<div class="msg-a"><div class="msg-meta">🤖 Чат очищен</div>Выбери любую из 8 моделей сверху и задай новый вопрос!</div>';
     }
-                async function sendAiMsg() {
+          let pendingAiImage = null;
+
+    function handleAiFile(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxSide = 800;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          pendingAiImage = canvas.toDataURL('image/jpeg', 0.75);
+          document.getElementById('ai-img-thumb').src = pendingAiImage;
+          document.getElementById('ai-img-preview').style.display = 'flex';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAiImg() {
+      pendingAiImage = null;
+      document.getElementById('ai-file').value = '';
+      document.getElementById('ai-img-preview').style.display = 'none';
+    }
+
+    async function sendAiMsg() {
       const inp = document.getElementById('ai-inp'), box = document.getElementById('ai-msgs'), modelId = document.getElementById('ai-model').value;
       const modelObj = aiModelsList.find(m => m.id === modelId) || aiModelsList[0];
       const modelName = modelObj.name.split(' (')[0];
       const text = inp.value.trim();
-      if (!text) return;
+      const imgData = pendingAiImage;
+      if (!text && !imgData) return;
+
       inp.value = '';
-      const uDiv = document.createElement('div'); uDiv.className = 'msg-u'; uDiv.textContent = text; box.appendChild(uDiv);
-      const aDiv = document.createElement('div'); aDiv.className = 'msg-a'; aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>Думаю... ⏳'; box.appendChild(aDiv);
+      clearAiImg();
+
+      const uDiv = document.createElement('div');
+      uDiv.className = 'msg-u';
+      if (imgData) {
+        const pic = document.createElement('img');
+        pic.src = imgData;
+        pic.style.cssText = 'max-width:100%;max-height:180px;border-radius:8px;display:block;margin-bottom:' + (text ? '6px' : '0');
+        uDiv.appendChild(pic);
+      }
+      if (text) {
+        const tSpan = document.createElement('span');
+        tSpan.textContent = text;
+        uDiv.appendChild(tSpan);
+      }
+      box.appendChild(uDiv);
+
+      const aDiv = document.createElement('div');
+      aDiv.className = 'msg-a';
+      aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + (imgData ? ' 👁️ Vision' : '') + '</div>' + (imgData ? 'Изучаю фото... ⏳' : 'Думаю... ⏳');
+      box.appendChild(aDiv);
       box.scrollTop = box.scrollHeight;
 
       const sysText = modelObj.sys + ' Помогай студенту колледжа МГКЦТ (Минск), отвечай на русском языке.';
-      const prev = aiHistory.length ? ('Контекст: ' + aiHistory[aiHistory.length - 1].slice(0, 120) + '. ') : '';
-      const cleanText = text.replace(/[\r\n]+/g, ' ').slice(0, 400);
-      const fullPrompt = sysText + ' ' + prev + 'Вопрос: ' + cleanText;
       const h1 = ['text', 'pollinations', 'ai'].join('.');
       const h2 = ['api', 'llm7', 'io'].join('.');
-
       let reply = '';
-      for (let step = 1; step <= 2; step++) {
-        try {
-          const r1 = await fetch('https://' + h1 + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000));
-          if (r1.ok) { reply = (await r1.text()).trim(); if (reply) break; }
-        } catch (e) {}
 
+      if (imgData) {
         try {
-          const r2 = await fetch('https://' + h2 + '/v1/chat/completions', {
+          const rVis = await fetch('https://' + h1 + '/openai', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer unused' },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              model: 'default',
+              model: 'openai',
               messages: [
                 { role: 'system', content: sysText },
-                ...(aiHistory.length ? [{ role: 'assistant', content: aiHistory[aiHistory.length - 1] }] : []),
-                { role: 'user', content: text }
+                {
+                  role: 'user',
+                  content: [
+                    { type: 'text', text: text || 'Подробно разбери и реши то, что изображено на этом фото.' },
+                    { type: 'image_url', image_url: { url: imgData } }
+                  ]
+                }
               ]
             })
           });
-          if (r2.ok) {
-            const d2 = await r2.json();
-            reply = d2?.choices?.[0]?.message?.content?.trim() || '';
-            if (reply) break;
+          if (rVis.ok) {
+            const dVis = await rVis.json();
+            reply = dVis?.choices?.[0]?.message?.content?.trim() || '';
           }
-        } catch (e2) {}
+        } catch (e) {}
+      } else {
+        const prev = aiHistory.length ? ('Контекст: ' + aiHistory[aiHistory.length - 1].slice(0, 120) + '. ') : '';
+        const cleanText = text.replace(/[\r\n]+/g, ' ').slice(0, 400);
+        const fullPrompt = sysText + ' ' + prev + 'Вопрос: ' + cleanText;
 
-        if (step < 2) {
-          aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>⏳ Очередь бесплатного сервера, жду окно (32 сек)...';
-          await new Promise(r => setTimeout(r, 32000));
+        for (let step = 1; step <= 2; step++) {
+          try {
+            const r1 = await fetch('https://' + h1 + '/' + encodeURIComponent(fullPrompt) + '?model=openai&seed=' + Math.floor(Math.random() * 100000));
+            if (r1.ok) { reply = (await r1.text()).trim(); if (reply) break; }
+          } catch (e) {}
+
+          try {
+            const r2 = await fetch('https://' + h2 + '/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer unused' },
+              body: JSON.stringify({
+                model: 'default',
+                messages: [
+                  { role: 'system', content: sysText },
+                  ...(aiHistory.length ? [{ role: 'assistant', content: aiHistory[aiHistory.length - 1] }] : []),
+                  { role: 'user', content: text }
+                ]
+              })
+            });
+            if (r2.ok) {
+              const d2 = await r2.json();
+              reply = d2?.choices?.[0]?.message?.content?.trim() || '';
+              if (reply) break;
+            }
+          } catch (e2) {}
+
+          if (step < 2) {
+            aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>⏳ Очередь бесплатного сервера, жду окно (32 сек)...';
+            await new Promise(r => setTimeout(r, 32000));
+          }
         }
       }
 
       if (!reply) {
-        aDiv.innerHTML = '<div class="msg-meta">⚠️ Серверы перегружены</div>Подожди 15 секунд и нажми отправку ещё раз!';
+        aDiv.innerHTML = '<div class="msg-meta">⚠️ Не удалось обработать</div>Подожди 20 секунд и попробуй отправить фото ещё раз!';
         box.scrollTop = box.scrollHeight;
         return;
       }
 
-      aiHistory.push(text + ' -> ' + reply);
+      aiHistory.push((text || '[Фото]') + ' -> ' + reply);
       if (aiHistory.length > 3) aiHistory = aiHistory.slice(-3);
       aDiv.innerHTML = '<div class="msg-meta">🤖 ' + modelName + '</div>';
-      const rSpan = document.createElement('span'); rSpan.textContent = reply; aDiv.appendChild(rSpan);
+      const rSpan = document.createElement('span');
+      rSpan.textContent = reply;
+      aDiv.appendChild(rSpan);
       box.scrollTop = box.scrollHeight;
-               }
-      
+      }
+          
     renderAiModels();
         // --- НАСТРОЙКИ ВНЕШНЕГО ВИДА, ПОГОДА И СОРТИРОВКА КНОПОК ---
     function openSettings() { document.getElementById('settings-modal').classList.add('open'); }
